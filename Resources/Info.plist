@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+    <key>CFBundleIdentifier</key><string>com.elbeyoglu.opencleanshot</string>
+    <key>CFBundleDisplayName</key><string>Open Screen Shot</string>
+    <key>CFBundleName</key><string>Open Screen Shot</string>
+    <key>CFBundleExecutable</key><string>Open Screen Shot</string>
+    <key>CFBundleIconFile</key><string>OpenScreenShot.icns</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleVersion</key><string>8</string>
+    <key>CFBundleShortVersionString</key><string>0.1.2</string>
+    <key>LSMinimumSystemVersion</key><string>15.0</string>
+    <key>LSUIElement</key><true/>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSDesktopFolderUsageDescription</key><string>Open Screen Shot needs access to the Desktop to open and save files you choose there.</string>
+    <key>NSScreenCaptureUsageDescription</key><string>Open Screen Shot needs access to the screen to capture your chosen area, window or display.</string>
+    <key>NSAudioCaptureUsageDescription</key><string>Include computer audio when you select it for a local recording.</string>
+    <key>NSMicrophoneUsageDescription</key><string>Record your narration when you enable the microphone for a local video.</string>
+    <key>UTExportedTypeDeclarations</key><array>
+        <dict>
+            <key>UTTypeIdentifier</key><string>com.elbeyoglu.opencleanshot.project</string>
+            <key>UTTypeDescription</key><string>Open Screen Shot Project</string>
+            <key>UTTypeConformsTo</key><array><string>public.data</string></array>
+            <key>UTTypeTagSpecification</key><dict>
+                <key>public.filename-extension</key><array><string>openscreenshot</string><string>opencleanshot</string></array>
+            </dict>
+        </dict>
+    </array>
+    <key>CFBundleDocumentTypes</key><array>
+        <dict><key>CFBundleTypeName</key><string>Image or Open Screen Shot document</string>
+        <key>CFBundleTypeExtensions</key><array><string>png</string><string>jpg</string><string>jpeg</string><string>openscreenshot</string><string>opencleanshot</string><string>framepin</string></array>
+        <key>LSHandlerRank</key><string>Alternate</string><key>CFBundleTypeRole</key><string>Editor</string></dict>
+    </array>
+</dict></plist>

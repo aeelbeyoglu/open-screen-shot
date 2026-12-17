@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="aurora" gradientUnits="userSpaceOnUse" x1="175" y1="129" x2="823" y2="977">
+      <stop offset="0" stop-color="#02D5F4"/>
+      <stop offset="0.24" stop-color="#005DFF"/>
+      <stop offset="0.47" stop-color="#2E16DF"/>
+      <stop offset="0.68" stop-color="#9429F6"/>
+      <stop offset="0.87" stop-color="#FF3469"/>
+      <stop offset="1" stop-color="#FF9C3E"/>
+    </linearGradient>
+    <radialGradient id="lake" gradientUnits="userSpaceOnUse" cx="95" cy="578" r="768">
+      <stop offset="0" stop-color="#0BEDF3" stop-opacity="0.86"/>
+      <stop offset="0.33" stop-color="#0082FF" stop-opacity="0.75"/>
+      <stop offset="0.73" stop-color="#2D1FF6" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#1E0AEE" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="sun" gradientUnits="userSpaceOnUse" cx="883" cy="982" r="525">
+      <stop offset="0" stop-color="#FFF422"/>
+      <stop offset="0.33" stop-color="#FFBA14"/>
+      <stop offset="0.63" stop-color="#FF2A6C" stop-opacity="0.88"/>
+      <stop offset="1" stop-color="#F32C80" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="pearl" gradientUnits="userSpaceOnUse" cx="990" cy="90" r="606">
+      <stop offset="0" stop-color="#FF6ACC"/>
+      <stop offset="0.52" stop-color="#A945FF" stop-opacity="0.7"/>
+      <stop offset="1" stop-color="#3900FA" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="pool" gradientUnits="userSpaceOnUse" cx="85" cy="23" r="745">
+      <stop offset="0" stop-color="#2FFFD1"/>
+      <stop offset="0.23" stop-color="#01EDA8" stop-opacity="0.75"/>
+      <stop offset="0.65" stop-color="#03CDFE" stop-opacity="0.39"/>
+      <stop offset="1" stop-color="#00D2FF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="indigo" gradientUnits="userSpaceOnUse" cx="61" cy="964" r="495">
+      <stop offset="0" stop-color="#4428FF"/>
+      <stop offset="0.44" stop-color="#2105EC" stop-opacity="0.84"/>
+      <stop offset="1" stop-color="#0000D9" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <path d="M0 0H1024V1024H0Z" fill="url(#aurora)"/>
+  <path d="M0 0H1024V1024H0Z" fill="url(#lake)"/>
+  <path d="M0 0H1024V1024H0Z" fill="url(#pool)"/>
+  <path d="M0 0H1024V1024H0Z" fill="url(#pearl)"/>
+  <path d="M0 0H1024V1024H0Z" fill="url(#sun)"/>
+  <path d="M0 0H1024V1024H0Z" fill="url(#indigo)"/>
+</svg>

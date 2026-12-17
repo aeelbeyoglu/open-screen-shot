@@ -1,0 +1,114 @@
+{
+  "fill": {
+    "automatic-gradient": "extended-srgb:0.134,0.25,0.965,1.0"
+  },
+  "groups": [
+    {
+      "glass": true,
+      "layers": [
+        {
+          "image-name": "Focus.svg",
+          "name": "Focus",
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": {
+                "solid": "extended-srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            }
+          ]
+        }
+      ],
+      "name": "Focus",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.68
+      },
+      "translucency": {
+        "enabled": true,
+        "value": 0.45
+      }
+    },
+    {
+      "name": "Surf",
+      "glass": true,
+      "layers": [
+        {
+          "name": "Surf",
+          "image-name": "Surf.svg"
+        }
+      ],
+      "translucency": {
+        "enabled": true,
+        "value": 0.2
+      },
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.18
+      },
+      "opacity-specializations": [
+        {
+          "appearance": "tinted",
+          "value": 0.3
+        },
+        {
+          "appearance": "dark",
+          "value": 0.86
+        }
+      ]
+    },
+    {
+      "name": "Blush",
+      "glass": true,
+      "layers": [
+        {
+          "name": "Blush",
+          "image-name": "Blush.svg"
+        }
+      ],
+      "translucency": {
+        "enabled": true,
+        "value": 0.2
+      },
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.18
+      },
+      "opacity-specializations": [
+        {
+          "appearance": "tinted",
+          "value": 0.3
+        },
+        {
+          "appearance": "dark",
+          "value": 0.86
+        }
+      ]
+    },
+    {
+      "name": "Aurora",
+      "glass": false,
+      "layers": [
+        {
+          "name": "Aurora",
+          "image-name": "Aurora.svg"
+        }
+      ],
+      "opacity-specializations": [
+        {
+          "appearance": "tinted",
+          "value": 0
+        },
+        {
+          "appearance": "dark",
+          "value": 0.61
+        }
+      ]
+    }
+  ],
+  "supported-platforms": {
+    "squares": [
+      "macOS"
+    ]
+  }
+}

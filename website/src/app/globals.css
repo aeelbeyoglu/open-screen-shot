@@ -1,0 +1,266 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+@custom-variant compact (@media (width <= 900px));
+@custom-variant nav-compact (@media (width <= 980px));
+@custom-variant short (@media (height <= 780px));
+@custom-variant phone (@media (width <= 600px));
+@custom-variant landscape-menu (@media (width >= 520px) and (height < 420px));
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover { @slot; }
+  }
+}
+@custom-variant small-height (@media (height <= 645px));
+@custom-variant single (@media (width < 740px));
+
+@theme inline {
+  --font-sans: var(--font-geist), Arial, sans-serif;
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-tone: var(--tone);
+  --color-sub: var(--sub);
+  --color-edge: var(--edge);
+  --color-fill: var(--fill);
+  --color-accent: var(--accent);
+  --color-surface: var(--surface);
+  --color-glass-rim: var(--glass-rim);
+}
+
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-move: cubic-bezier(0.77, 0, 0.175, 1);
+  color-scheme: light;
+  --ink: #17191d;
+  --muted: #575d66;
+  --tone: #505660;
+  --paper: #fafaf9;
+  --sub: #f1f2f3;
+  --edge: #1c243318;
+  --fill: #1c24330b;
+  --glass: #ffffffeb;
+  --glass-rim: #ffffffd9;
+  --glass-shadow: 0 0 0 1px #161e300b, 0 2px 4px #232b3908, 0 12px 30px -8px #232b391a;
+  --surface: #fff;
+  --accent: #006693;
+  --photo: url("/images/day.webp");
+  --mist: linear-gradient(135deg, #cad8ee, #f4e2d1 70%, #d9dee5);
+  --sky: linear-gradient(#e9f0fb 10%, #f5f8fca8 22%, #fff7ef8c 36%, transparent 62%, #00101524);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #fafafa;
+  --muted: #acb1ba;
+  --tone: #c1c7d2;
+  --paper: #101114;
+  --sub: #17191e;
+  --edge: #e1e6f020;
+  --fill: #e1e6f00d;
+  --glass: #181a22f0;
+  --glass-rim: #ffffff24;
+  --glass-shadow: inset 0 1px #ffffff08, 0 1px 3px #0002, 0 12px 30px -8px #0004;
+  --surface: #1b1d22;
+  --accent: #70c6ee;
+  --photo: url("/images/night.webp");
+  --mist: linear-gradient(135deg, #20283f, #424360 55%, #7d5858);
+  --sky: linear-gradient(#0a0f22 10%, #10132580 22%, #13182e78 36%, transparent 62%, #03081538);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-paper font-sans text-ink;
+    letter-spacing: -0.015em;
+  }
+  button, a {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+  }
+  /* Anchor targets already have space for the floating bar. Focused
+     controls inside those sections still need to clear it. */
+  :is(main, footer) :is(a, button, [tabindex]) {
+    scroll-margin-top: 100px;
+  }
+  svg.lucide {
+    stroke-width: 1.7;
+    flex: none;
+  }
+}
+
+@layer components {
+  .hero-sky::before, .hero-sky::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+  }
+  .hero-sky::before {
+    background: var(--photo) 52% 35% / cover;
+    /* Leave clear sky behind the text when the ridge would cross it. */
+    @media (width > 900px), (height <= 780px) { top: 9%; }
+  }
+  .hero-sky::after { background: var(--sky); }
+  .nav-glass {
+    border: 1px solid var(--glass-rim);
+    background-color: var(--glass);
+    box-shadow: var(--glass-shadow);
+    backdrop-filter: saturate(155%) blur(18px);
+  }
+  .nav-menu {
+    @apply absolute top-[calc(100%+8px)] right-0 max-h-[calc(100dvh-96px)] w-[320px] overflow-y-auto overscroll-contain rounded-[22px] p-2 text-[15px] phone:w-full landscape-menu:grid landscape-menu:w-full landscape-menu:grid-cols-2;
+    background: var(--surface);
+    backdrop-filter: none;
+    transform-origin: calc(100% - 28px) 0;
+    transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
+    &[inert] {
+      opacity: 0;
+      pointer-events: none;
+      transition-duration: 100ms;
+      @media (prefers-reduced-motion: no-preference) {
+        transform: translateY(-4px) scale(0.97);
+      }
+    }
+  }
+  .nav-link {
+    @apply relative isolate flex h-9 items-center rounded-full px-3.5 whitespace-nowrap text-ink/75 max-[1020px]:px-2.5;
+    &::before {
+      content: "";
+      @apply absolute inset-0 -z-10 rounded-full bg-ink/[0.085] opacity-0 dark:bg-white/[0.13];
+      transition: opacity 130ms ease;
+    }
+    &[aria-current] {
+      color: var(--ink);
+      &::before { opacity: 1; }
+    }
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        color: var(--ink);
+        &:not([aria-current])::before { opacity: 0.55; }
+      }
+    }
+  }
+  .theme-icon {
+    grid-area: 1 / 1;
+    transition: opacity 140ms ease, rotate 190ms var(--ease-out);
+  }
+  .menu-trigger {
+    &::before, &::after {
+      content: "";
+      @apply col-start-1 row-start-1 h-[1.6px] w-[18px] rounded-full bg-current;
+      transform: translateY(-3px);
+      transition: transform 160ms var(--ease-out);
+    }
+    &::after { transform: translateY(3px); }
+    &[aria-expanded="true"] {
+      &::before { transform: rotate(45deg); }
+      &::after { transform: rotate(-45deg); }
+    }
+  }
+}
+
+@utility section-panel {
+  @apply mx-2 rounded-[24px] phone:mx-1.5 phone:rounded-[20px];
+}
+
+@utility section-wrap {
+  @apply mx-auto max-w-[1088px] px-6 pt-[124px] pb-24 compact:pt-[104px] compact:pb-[72px] phone:px-5 phone:pt-[94px] phone:pb-[60px];
+}
+
+@utility section-heading {
+  @apply text-[clamp(38px,4.1vw,56px)] leading-[1.06] font-[510] tracking-[-0.05em] text-balance phone:text-[clamp(29px,8.2vw,36px)];
+}
+
+@utility eyebrow {
+  @apply font-mono text-[12px] leading-4 font-medium tracking-[0.08em] text-muted uppercase;
+}
+
+@utility landscape {
+  background-image: var(--photo);
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+/* Keep feedback local to a press. Transform stays independent of layout. */
+@utility press {
+  transition: transform 140ms var(--ease-out);
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+}
+
+@utility scene-glass {
+  @apply rounded-xl border border-white/30 bg-paper/95 text-ink shadow-[0_10px_28px_#0003,0_2px_6px_#0001] dark:border-white/15;
+}
+
+@utility selection-frame {
+  @apply relative border border-white bg-[#77777710] shadow-[0_0_0_0.65px_#091b2c30,0_10px_45px_#07192610];
+  &::before, &::after {
+    content: "";
+    @apply absolute size-2 rounded-full bg-white shadow-sm;
+  }
+  &::before {
+    @apply -top-1 -left-1;
+  }
+  &::after {
+    @apply -right-1 -bottom-1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-keyboard]) {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Opacity still communicates state when movement is disabled. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-property: opacity !important;
+    transition-duration: 90ms !important;
+  }
+  .press:active {
+    transform: none !important;
+    opacity: 0.8;
+  }
+}
+
+html[data-keyboard] {
+  &, *, *::before, *::after {
+    transition-duration: 0s !important;
+  }
+  .press:active {
+    transform: none !important;
+  }
+}
+
+@layer components {
+  .legal-document {
+    @apply text-[17px] leading-[1.7] text-pretty text-tone phone:text-base;
+    & h2 {
+      @apply mt-10 mb-3 text-[25px] leading-tight font-medium tracking-[-0.035em] text-ink phone:mt-8 phone:text-[22px];
+    }
+    & p + p {
+      @apply mt-4;
+    }
+    & a {
+      @apply rounded-xs text-accent underline decoration-current/40 underline-offset-3 hover:decoration-current;
+      overflow-wrap: anywhere;
+    }
+    & strong {
+      @apply font-semibold text-ink;
+    }
+  }
+}

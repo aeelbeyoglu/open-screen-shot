@@ -1,0 +1,36 @@
+# SwiftPM and Xcode
+.build/
+.swiftpm/
+.cloudflare/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.dSYM/
+*.xcarchive/
+
+# Local builds and app data
+/dist/
+.framepin/
+.opencleanshot/
+*.framepin
+*.opencleanshot
+*.openscreenshot
+*.dmg
+*.dmg.sha256
+*.notary.plist
+*.mp4
+*.mov
+.DS_Store
+
+# Private workspace files and credentials
+/.local/
+/evidence/
+/RESEARCH.md
+.env
+.env.*
+!.env.example
+*.p12
+*.p8
+*.pem
+*.mobileprovision
+*.provisionprofile

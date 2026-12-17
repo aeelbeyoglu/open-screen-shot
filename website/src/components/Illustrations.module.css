@@ -1,0 +1,101 @@
+.studio {
+  background:
+    radial-gradient(ellipse 95% 113% at 100% -8%, #b3e6ff 1%, #6ea6ee 39%, transparent 66%),
+    radial-gradient(ellipse 92% 94% at -8% 112%, #bcb9ff, #8584e1 55%, transparent 81%),
+    linear-gradient(130deg, #355ca5 7%, #353270 76%, #1b1944);
+}
+
+/* Keep a generous drag target around each narrow yellow trim handle. */
+.handle {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  margin: 0 -18px;
+  appearance: none;
+  pointer-events: none;
+  background: transparent;
+  outline: none;
+  --grip: linear-gradient(#483609, #483609) center / 2px 36% no-repeat, #ffcd41;
+}
+
+.handle::-webkit-slider-thumb {
+  box-sizing: border-box;
+  height: 44px;
+  width: 36px;
+  appearance: none;
+  pointer-events: auto;
+  cursor: ew-resize;
+  border-inline: 11px solid transparent;
+  border-radius: 15px / 5px;
+  background: var(--grip);
+  background-clip: padding-box;
+}
+
+.handle::-moz-range-thumb {
+  height: 44px;
+  width: 14px;
+  pointer-events: auto;
+  cursor: ew-resize;
+  border: 0;
+  border-inline: 11px solid transparent;
+  border-radius: 15px / 5px;
+  background: var(--grip);
+  background-clip: padding-box;
+}
+
+.handle:focus-visible {
+  --grip: linear-gradient(#17191f, #17191f) center / 3px 56% no-repeat, white;
+}
+
+.handle:focus-visible::-webkit-slider-thumb { filter: drop-shadow(0 0 3px #000); }
+.handle:focus-visible::-moz-range-thumb { filter: drop-shadow(0 0 3px #000); }
+
+@media (width <= 600px) {
+  .handle::-webkit-slider-thumb { height: 36px; }
+  .handle::-moz-range-thumb { height: 36px; }
+}
+
+.ticketScene {
+  container-type: inline-size;
+  background:
+    radial-gradient(ellipse 80% 97% at 11% 3%, #fff1db, transparent 92%),
+    radial-gradient(ellipse 90% 110% at 90% 100%, #f5a88b, transparent 92%),
+    #ffd0bb;
+}
+
+:global([data-theme="dark"]) .ticketScene {
+  background:
+    radial-gradient(ellipse 80% 97% at 11% 3%, #be7862, transparent 92%),
+    radial-gradient(ellipse 95% 100% at 85% 100%, #3f2536, transparent 96%),
+    #874655;
+}
+
+.ticket {
+  position: relative;
+  width: 65%;
+  margin-left: 9%;
+  color: #1d2b3f;
+  font-size: clamp(11px, 2.75cqw, 16px);
+  transform: rotate(-7deg);
+  filter: drop-shadow(0 14px 12px #792f2536) drop-shadow(0 1px 2px #793e2026);
+}
+
+.ticket > div {
+  border-radius: 0.9em;
+  overflow: hidden;
+  background: #fffdf5;
+  mask: radial-gradient(circle 0.7em at 0 74%, transparent 98%, black) left / 51% 100% no-repeat,
+    radial-gradient(circle 0.7em at 100% 74%, transparent 98%, black) right / 51% 100% no-repeat;
+}
+
+.barcode {
+  background: repeating-linear-gradient(to right, #1d2b3f 0 1px, transparent 1px 3px, #1d2b3f 3px 5px,
+    transparent 5px 6px, #1d2b3f 6px 7px, transparent 7px 10px, #1d2b3f 10px 14px, transparent 14px 16px);
+}
+
+@media (width < 460px) {
+  .ticket {
+    width: 78%;
+    margin-left: 8%;
+  }
+}
