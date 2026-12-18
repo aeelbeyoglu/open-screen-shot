@@ -20,6 +20,7 @@ const tools = [
 const sample = "Summit trail\n2,486 meters";
 
 function TextDemo() {
+  const field = useRef<HTMLTextAreaElement>(null);
   const [result, setResult] = useState("Copy text");
   const reset = useRef<number | undefined>(undefined);
 
@@ -29,16 +30,27 @@ function TextDemo() {
     window.clearTimeout(reset.current);
     try {
       await navigator.clipboard.writeText(sample);
+      if (!field.current) return;
       setResult("Copied");
     } catch {
-      setResult("Select the text to copy");
+      if (!field.current) return;
+      field.current.focus({ preventScroll: true });
+      field.current.select();
+      setResult("Selected. Copy manually");
     }
-    reset.current = window.setTimeout(() => setResult("Copy text"), 2000);
+    reset.current = window.setTimeout(() => setResult("Copy text"), 4000);
   }
 
   return (
     <div className="w-[254px] rounded-2xl border border-white/25 bg-paper/95 p-3.5 text-left shadow-xl backdrop-blur-md">
-      <p className="mb-3 px-1 text-base leading-[22px] whitespace-pre-line select-all">{sample}</p>
+      <textarea
+        ref={field}
+        aria-label="Recognized sample text"
+        className="mb-3 block w-full resize-none bg-transparent px-1 text-base leading-[22px] select-all"
+        readOnly
+        rows={2}
+        value={sample}
+      />
       <button
         type="button"
         className="press flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-ink text-sm font-medium text-paper hover:bg-ink/90"
