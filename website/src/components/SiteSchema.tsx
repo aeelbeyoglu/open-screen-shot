@@ -2,7 +2,9 @@ import { downloadUrl, productName, version } from "@/data/product";
 import { publisher, siteUrl } from "@/data/site";
 
 // Match the publisher's own entity ID across its corporate and product sites.
-const organization = { "@id": `${publisher.url}/#organization` };
+export const organization = { "@id": `${publisher.url}/#organization` };
+export const app = { "@id": `${siteUrl}/#app` };
+export const website = { "@id": `${siteUrl}/#website` };
 
 const schema = {
   "@context": "https://schema.org",
@@ -30,16 +32,16 @@ const schema = {
     },
     {
       "@type": "WebSite",
-      "@id": `${siteUrl}/#website`,
+      ...website,
       name: productName,
       url: `${siteUrl}/`,
       publisher: organization,
-      about: { "@id": `${siteUrl}/#app` },
+      about: app,
       inLanguage: "en",
     },
     {
       "@type": "SoftwareApplication",
-      "@id": `${siteUrl}/#app`,
+      ...app,
       name: productName,
       url: `${siteUrl}/`,
       image: `${siteUrl}/images/icon.png`,
@@ -55,11 +57,12 @@ const schema = {
   ],
 };
 
-export function SiteSchema() {
+export function SiteSchema({ nodes = [] }: { nodes?: object[] }) {
+  const graph = { ...schema, "@graph": [...schema["@graph"], ...nodes] };
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }}
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(graph).replace(/</g, "\\u003c") }}
     />
   );
 }

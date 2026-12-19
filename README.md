@@ -4,7 +4,7 @@ Open Screen Shot lives in the macOS menu bar. Capture an area or window, annotat
 
 The native Swift and AppKit app works offline. Captures, editing and text recognition stay on your Mac. No account or cloud upload is required.
 
-[**Download for Mac**](https://github.com/aeelbeyoglu/open-screen-shot/releases/download/v0.1.2/Open-Screen-Shot-0.1.2-arm64.dmg) · [Try the demo](https://open-screen-shot.com/) · [Release notes and checksum](https://github.com/aeelbeyoglu/open-screen-shot/releases/tag/v0.1.2)
+[**Download for Mac**](https://github.com/aeelbeyoglu/open-screen-shot/releases/download/v0.1.3/Open-Screen-Shot-0.1.3-arm64.dmg) · [Try the demo](https://open-screen-shot.com/) · [Release notes and checksum](https://github.com/aeelbeyoglu/open-screen-shot/releases/tag/v0.1.3)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/cover-dark.webp">
@@ -13,7 +13,7 @@ The native Swift and AppKit app works offline. Captures, editing and text recogn
 
 ## Install on macOS
 
-The **0.1.2 beta** requires **Apple silicon and macOS 15 or later**. The app and disk image are signed with Developer ID and separately notarized by Apple.
+The **0.1.3 beta** requires **Apple silicon and macOS 15 or later**. The app and disk image are signed with Developer ID and separately notarized by Apple.
 
 1. Quit any earlier copy. Open the DMG, drag **Open Screen Shot** into **Applications** and eject the disk image.
 2. Open **Open Screen Shot** from Applications. Look for the two colorful corners in the menu bar.
@@ -27,7 +27,7 @@ You can also choose **Open…** to edit a PNG or JPEG without granting screen ac
 Download the DMG and its matching `.sha256` file from the same release. Run the following command in the directory containing both files.
 
 ```sh
-shasum -a 256 -c Open-Screen-Shot-0.1.2-arm64.dmg.sha256
+shasum -a 256 -c Open-Screen-Shot-0.1.3-arm64.dmg.sha256
 ```
 
 </details>
@@ -45,7 +45,7 @@ shasum -a 256 -c Open-Screen-Shot-0.1.2-arm64.dmg.sha256
 | Capture a window or display | Choose **Capture Window** and click a window, or use **Capture Fullscreen** for the display under the pointer. |
 | Adjust a selection | Choose **All-In-One**. Drag inside the selection to move it or drag a corner to resize it. Choose Image, Text or Video and press Return. |
 | Annotate a screenshot | Click a preview. Draw arrows, highlights, text and numbered steps. Use an opaque cover for sensitive details, then copy or export the flattened image. |
-| Copy text from an image | Choose **Capture Text (OCR)** or the text button on an image. Review or correct the result before copying. QR codes appear as plain text. |
+| Copy text from an image | Choose **Capture Text (OCR)** from the menu or **Recognize Text** in the editor. Review or correct the result before copying. QR codes appear as plain text. |
 | Pin an image | Choose **Pin to the Screen…** or pin a preview. Locked pins pass clicks through to windows beneath them. Choose **Unlock All Pins** to interact with them again. |
 | Reuse a capture | Open **Capture History** to filter, edit, save, pin or remove recent items. Removing a history entry leaves independent exports intact. |
 | Record your screen | Choose **Record Screen**, select an area, window or display, and choose whether to include microphone or computer audio. Pause or stop from the controls or menu. Set in and out points in the player to export a trimmed MP4. Dragging the original exports the full recording. |
@@ -67,7 +67,19 @@ Hold **Control + Shift** and press a number. Settings offers two alternate short
 
 - Before dragging, press **Space** to switch between area and window, **N** for dimensions and aspect lock, or **Escape** to cancel.
 - While dragging in **Capture Area**, hold **Space** to move the selection, **Shift** to lock one axis, or **Option** to resize from the center. Release the mouse to capture. To fine-tune a selection with arrow keys before pressing **Return**, use **All-In-One**.
-- In the editor, use the pointer to move or resize a mark. Double-click text to edit it. Hold **Shift** to constrain a crop, rectangle or ellipse to a square.
+
+### Editor shortcuts
+
+Click the canvas to focus it. Hover over a tool to see its key and a short tip.
+
+| Task | Keys |
+|---|---|
+| Choose a tool | **V** Select, **A** Arrow, **L** Line, **R** Rectangle, **O** Ellipse, **P** Pen, **H** Highlight, **T** Text, **S** Step, **B** Cover, **C** Crop |
+| Adjust a mark | Use Select to move a mark or drag its corner handle to resize it. Double-click text to edit it. Arrow keys move a selected mark by 1 pixel, or 10 with **Shift**. |
+| Constrain or cancel | Hold **Shift** for a square crop, a square or a circle. Press **Escape** to cancel a drag or clear the selection. |
+| Edit | **⌘D** Duplicate, **Delete** Remove, **⌘Z** Undo, **⇧⌘Z** Redo |
+| Zoom | **⌘−** Zoom out, **⌘+** Zoom in, **⌘0** Fit, **⌘1** Actual size. Use **Resize…** to change output dimensions. |
+| Finish | **⌘C** or **Return** copies the image. **⌘S** opens Save As. **Done** returns to the preview. |
 
 ## Permissions and local data
 
@@ -88,7 +100,7 @@ A build launched from this repository’s `dist/` directory stores data in the i
 
 ## Build from source
 
-Use Xcode with Swift 6 and the macOS 15 SDK or later. Run these commands from the repository root on an Apple silicon Mac.
+Use Xcode with Swift 6 and the macOS 15 SDK or later. Build with Xcode 26 or later for native Liquid Glass controls on macOS 26 and newer. The app also runs on macOS 15 with standard AppKit controls. Run these commands from the repository root on an Apple silicon Mac.
 
 ```sh
 ./build.sh
@@ -98,6 +110,8 @@ open "dist/Open Screen Shot.app"
 The development build uses an ad hoc signature and a separate bundle identifier. macOS may ask for permissions again after a rebuild.
 
 Open [Package.swift](Package.swift) in Xcode. The [Swift sources](Sources/OpenScreenShot/) use AppKit, ScreenCaptureKit, Vision and AVFoundation. The [automated tests](Tests/OpenScreenShotTests/OpenScreenShotTests.swift) generate synthetic images and media, including test audio. They write UI snapshots to `.build/tests/`.
+
+Use the [design guide](DESIGN.md) for Mac controls, keyboard behavior, product artwork and website styles. The website build also exports it at `/design.md`.
 
 Edit the [layered app icon](Resources/OpenScreenShot.icon/) in Icon Composer. When changing the artwork, also export the default appearance to [OpenScreenShot.png](Resources/OpenScreenShot.png) for older Xcode versions and this README.
 

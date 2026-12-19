@@ -25,7 +25,7 @@
   --color-fill: var(--fill);
   --color-accent: var(--accent);
   --color-surface: var(--surface);
-  --color-glass-rim: var(--glass-rim);
+  --color-annotation: #ff3d36;
 }
 
 :root {
@@ -39,11 +39,14 @@
   --sub: #f1f2f3;
   --edge: #1c243318;
   --fill: #1c24330b;
-  --glass: #ffffffeb;
-  --glass-rim: #ffffffd9;
-  --glass-shadow: 0 0 0 1px #161e300b, 0 2px 4px #232b3908, 0 12px 30px -8px #232b391a;
   --surface: #fff;
-  --accent: #006693;
+  --action: #000;
+  --on-action: #fff;
+  --accent: #ae1161;
+  --glass: rgb(255 255 255 / 72%);
+  --glass-rim: #ffffffb3;
+  --glass-light: #ffffffd9;
+  --glass-shadow: 0 0 0 1px #15243d10, 0 2px 4px #15243d0a, 0 9px 24px -8px #15243d29;
   --photo: url("/images/day.webp");
   --mist: linear-gradient(135deg, #cad8ee, #f4e2d1 70%, #d9dee5);
   --sky: linear-gradient(#e9f0fb 10%, #f5f8fca8 22%, #fff7ef8c 36%, transparent 62%, #00101524);
@@ -58,11 +61,14 @@
   --sub: #17191e;
   --edge: #e1e6f020;
   --fill: #e1e6f00d;
-  --glass: #181a22f0;
-  --glass-rim: #ffffff24;
-  --glass-shadow: inset 0 1px #ffffff08, 0 1px 3px #0002, 0 12px 30px -8px #0004;
   --surface: #1b1d22;
-  --accent: #70c6ee;
+  --action: #fff;
+  --on-action: #000;
+  --accent: #ffa0d0;
+  --glass: rgb(29 32 40 / 76%);
+  --glass-rim: #ffffff26;
+  --glass-light: #ffffff38;
+  --glass-shadow: 0 0 0 1px #0003, 0 2px 4px #0002, 0 10px 28px -7px #0006;
   --photo: url("/images/night.webp");
   --mist: linear-gradient(135deg, #20283f, #424360 55%, #7d5858);
   --sky: linear-gradient(#0a0f22 10%, #10132580 22%, #13182e78 36%, transparent 62%, #03081538);
@@ -85,7 +91,7 @@
     cursor: pointer;
   }
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--action);
     outline-offset: 4px;
   }
   /* Anchor targets already have space for the floating bar. Focused
@@ -112,16 +118,61 @@
     @media (width > 900px), (height <= 780px) { top: 9%; }
   }
   .hero-sky::after { background: var(--sky); }
-  .nav-glass {
-    border: 1px solid var(--glass-rim);
-    background-color: var(--glass);
-    box-shadow: var(--glass-shadow);
-    backdrop-filter: saturate(155%) blur(18px);
+  /* One material per group. Keep the backdrop and the hit targets independent. */
+  .glass, .glass-hud {
+    color: var(--ink);
+    background-color: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--glass-rim), inset 0 1.5px 0 var(--glass-light),
+                inset 0 -1.5px 1px #ffffff12, var(--glass-shadow);
+  }
+  .glass-hud {
+    --surface: #191c23;
+    --action: #fff;
+    --on-action: #000;
+    --glass: rgb(14 18 26 / 72%);
+    --glass-rim: #ffffff30;
+    --glass-light: #ffffff40;
+    color: white;
+  }
+  /* Scrolling text must stay quiet behind the fixed navigation, even if the
+     browser temporarily skips compositing the blur. */
+  header .glass {
+    --glass: color-mix(in srgb, var(--surface) 94%, transparent);
+  }
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass, .glass-hud {
+      background-color: var(--glass);
+      -webkit-backdrop-filter: blur(18px) saturate(165%);
+      backdrop-filter: blur(18px) saturate(165%);
+    }
+  }
+  .glass-choice {
+    @apply rounded-full;
+    @media (hover: hover) and (pointer: fine) {
+      &:where(:enabled, a):hover { background-color: color-mix(in srgb, var(--ink) 7%, transparent); }
+    }
+  }
+  .glass-selected, .glass-choice:is([aria-current], [aria-pressed="true"]) {
+    --selection: color-mix(in srgb, var(--action) 16%, var(--surface));
+    color: var(--action);
+    background-color: var(--selection);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--action) 38%, transparent),
+                inset 0 2px 0 var(--glass-light);
+  }
+  .glass-action {
+    border-radius: 999px;
+    color: var(--on-action);
+    background-color: var(--action);
+    background-image: linear-gradient(to bottom, #ffffff14, transparent 60%);
+    box-shadow: inset 0 1px 1px #fff6, inset 0 0 0 1px #ffffff26,
+                0 1px 2px #0002, 0 6px 15px -5px #0004;
+    @media (hover: hover) and (pointer: fine) {
+      &:hover:not(:disabled) { background-color: color-mix(in srgb, var(--action) 92%, var(--on-action)); }
+    }
+    &:focus-visible { outline-offset: 3px; box-shadow: 0 0 0 4px var(--surface); }
   }
   .nav-menu {
     @apply absolute top-[calc(100%+8px)] right-0 max-h-[calc(100dvh-96px)] w-[320px] overflow-y-auto overscroll-contain rounded-[22px] p-2 text-[15px] phone:w-full landscape-menu:grid landscape-menu:w-full landscape-menu:grid-cols-2;
-    background: var(--surface);
-    backdrop-filter: none;
     transform-origin: calc(100% - 28px) 0;
     transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
     &[inert] {
@@ -130,24 +181,6 @@
       transition-duration: 100ms;
       @media (prefers-reduced-motion: no-preference) {
         transform: translateY(-4px) scale(0.97);
-      }
-    }
-  }
-  .nav-link {
-    @apply relative isolate flex h-9 items-center rounded-full px-3.5 whitespace-nowrap text-ink/75 max-[1020px]:px-2.5;
-    &::before {
-      content: "";
-      @apply absolute inset-0 -z-10 rounded-full bg-ink/[0.085] opacity-0 dark:bg-white/[0.13];
-      transition: opacity 130ms ease;
-    }
-    &[aria-current] {
-      color: var(--ink);
-      &::before { opacity: 1; }
-    }
-    @media (hover: hover) and (pointer: fine) {
-      &:hover {
-        color: var(--ink);
-        &:not([aria-current])::before { opacity: 0.55; }
       }
     }
   }
@@ -182,6 +215,14 @@
   @apply text-[clamp(38px,4.1vw,56px)] leading-[1.06] font-[510] tracking-[-0.05em] text-balance phone:text-[clamp(29px,8.2vw,36px)];
 }
 
+@utility editorial-wrap {
+  @apply mx-auto max-w-[1088px] px-6 pt-[142px] pb-[90px] nav-compact:pt-28 nav-compact:pb-16 phone:px-5 phone:pt-[103px] phone:pb-14;
+}
+
+@utility editorial-title {
+  @apply text-[clamp(42px,4.55vw,64px)] leading-[1.09] font-[550] tracking-[-0.058em] text-balance phone:text-[clamp(33px,9.3vw,42px)];
+}
+
 @utility eyebrow {
   @apply font-mono text-[12px] leading-4 font-medium tracking-[0.08em] text-muted uppercase;
 }
@@ -201,10 +242,6 @@
   }
 }
 
-@utility scene-glass {
-  @apply rounded-xl border border-white/30 bg-paper/95 text-ink shadow-[0_10px_28px_#0003,0_2px_6px_#0001] dark:border-white/15;
-}
-
 @utility selection-frame {
   @apply relative border border-white bg-[#77777710] shadow-[0_0_0_0.65px_#091b2c30,0_10px_45px_#07192610];
   &::before, &::after {
@@ -222,6 +259,24 @@
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-keyboard]) {
     scroll-behavior: smooth;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .glass, .glass-hud {
+    background-color: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    outline: 1px solid currentColor;
+  }
+  .glass-action, .glass-selected, .glass-choice:is([aria-current], [aria-pressed="true"]) {
+    background-image: none;
+    outline: 1px solid currentColor;
+    outline-offset: -2px;
+  }
+  :is(.glass, .glass-hud, .glass-choice, .glass-action):focus-visible {
+    outline: 3px solid var(--action);
+    outline-offset: 3px;
   }
 }
 

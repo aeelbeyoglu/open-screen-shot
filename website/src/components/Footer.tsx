@@ -3,6 +3,8 @@ import { releaseNotes, repository } from "@/data/product";
 import { publisher } from "@/data/site";
 
 const links = [
+  { label: "About", href: "/about" },
+  { label: "Blog", href: "/blog" },
   { label: "Privacy Policy", href: "/privacy" },
   { label: "Terms of Use", href: "/terms" },
   { label: "GitHub", href: repository },
@@ -26,7 +28,7 @@ export function Footer() {
       <a
         href="#top"
         aria-label="Back to top"
-        className="press grid size-11 place-items-center rounded-full border border-edge bg-surface text-ink shadow-xs hover:bg-ink hover:text-paper compact:col-start-2 compact:row-start-1"
+        className="glass glass-choice press grid size-11 place-items-center compact:col-start-2 compact:row-start-1"
       >
         <ArrowUp size={17} aria-hidden />
       </a>

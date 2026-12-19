@@ -18,6 +18,15 @@ enum Tool: String, Codable, CaseIterable {
         case .crop: return "crop"
         }
     }
+
+    // Projects store a common weight. Show the rendered size for text and numbered steps.
+    func pixels(for weight: CGFloat) -> CGFloat {
+        switch self {
+        case .text: return max(9, weight * 4.5)
+        case .step: return weight * 8
+        default: return weight
+        }
+    }
 }
 
 struct Mark: Codable, Equatable {
@@ -26,6 +35,7 @@ struct Mark: Codable, Equatable {
     var color: [CGFloat]
     var width: CGFloat
     var text = ""
+    var canResize: Bool { tool != .text && tool != .step }
 
     var ink: NSColor {
         guard color.count == 3 else { return .black }
@@ -37,15 +47,29 @@ struct Mark: Codable, Equatable {
             let size = (text as NSString).size(withAttributes: attributes)
             return CGRect(origin: first, size: size)
         }
-        if tool == .step { return CGRect(x: first.x - width * 4, y: first.y - width * 4, width: width * 8, height: width * 8) }
+        if tool == .step {
+            let diameter = tool.pixels(for: width)
+            return CGRect(x: first.x - diameter/2, y: first.y - diameter/2, width: diameter, height: diameter)
+        }
         return points.dropFirst().reduce(CGRect(origin: first, size: .zero)) {
             $0.union(CGRect(origin: $1, size: .zero))
         }
     }
 
+    private var textColor: NSColor {
+        guard tool == .step, color.count == 3 else { return ink }
+        // Step numbers need to contrast with the chosen ink, even on white and yellow.
+        func linear(_ c: CGFloat) -> CGFloat {
+            c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
+        }
+        let luminance = 0.2126 * linear(color[0]) + 0.7152 * linear(color[1]) + 0.0722 * linear(color[2])
+        let threshold: CGFloat = Tool.text.pixels(for: width) >= 18 ? 0.30 : 0.18
+        return luminance > threshold ? .black : .white
+    }
+
     private var attributes: [NSAttributedString.Key: Any] {
-        [.font: NSFont.systemFont(ofSize: max(9, width * 4.5), weight: .semibold),
-         .foregroundColor: tool == .step ? NSColor.white : ink]
+        [.font: NSFont.systemFont(ofSize: Tool.text.pixels(for: width), weight: .semibold),
+         .foregroundColor: textColor]
     }
 
     mutating func translate(dx: CGFloat, dy: CGFloat) {

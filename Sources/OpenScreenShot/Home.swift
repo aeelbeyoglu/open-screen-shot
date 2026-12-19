@@ -75,7 +75,7 @@ enum Command: String, CaseIterable {
         let section = row([segmented, count, spacer(),
                            ActionButton("Open", "folder") { run(.open) },
                            ActionButton("Paste", Command.paste.symbol) { run(.paste) },
-                           ActionButton("Capture", Command.area.symbol) { run(.picker) }])
+                           ActionButton("Capture", Command.area.symbol) { run(.picker) }.glass()])
         let scroll = NSScrollView()
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
@@ -99,7 +99,7 @@ enum Command: String, CaseIterable {
         area.heightAnchor.constraint(greaterThanOrEqualToConstant: 160).isActive = true
         area.embed(scroll)
         let iconView = NSImageView(image: icon("photo.on.rectangle.angled", "Captures", 44)!)
-        iconView.contentTintColor = .captureAccent
+        iconView.contentTintColor = .captureAccentInk
         empty.orientation = .vertical
         empty.alignment = .centerX
         empty.spacing = 10

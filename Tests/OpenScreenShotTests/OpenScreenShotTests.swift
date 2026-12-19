@@ -61,6 +61,18 @@ struct OpenScreenShotTests {
         #expect(ScreenSource.videoSize(CGSize(width: 301, height: 251)) == CGSize(width: 302, height: 252))
     }
 
+    @Test @MainActor func stepNumbersContrastWithTheirFill() throws {
+        let image = try fixture()
+        var state = Drawing(image: image)
+        for color in [[CGFloat(1), 1, 1], [1, 0.77, 0.04], [0, 0, 0]] {
+            state.marks = [Mark(tool: .step, points: [CGPoint(x: 80, y: 50)], color: color, width: 8, text: "1")]
+            let rendered = try state.render(image)
+            let digit = try (74...86).map { try rgba(rendered, x: $0, y: 50)[0] }
+            if color[0] == 1 { #expect(digit.min() == 0) }
+            else { #expect(digit.max() == 255) }
+        }
+    }
+
     @Test @MainActor func coversAndCrops() throws {
         let image = try fixture()
         var s = Drawing(image: image)
@@ -481,7 +493,7 @@ extension OpenScreenShotTests {
         try drag(CGPoint(x: 520, y: 400), CGPoint(x: 570, y: 420))
         #expect(selections.count == 1)
         let bar = try #require(view.subviews.first as? CaptureBar)
-        #expect(bar.frame.width > 380 && view.bounds.contains(bar.frame))
+        #expect(bar.frame.width > 380 && bar.frame.height >= 44 && view.bounds.contains(bar.frame))
         let root = try folder()
         defer { try? FileManager.default.removeItem(at: root) }
         view.layoutSubtreeIfNeeded()

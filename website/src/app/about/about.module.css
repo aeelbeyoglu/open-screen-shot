@@ -1,0 +1,42 @@
+.split {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 1.63fr);
+  gap: 40px;
+  padding: 60px 0;
+  border-bottom: 1px solid var(--edge);
+  scroll-margin-top: 96px;
+
+  & h2 {
+    font-size: clamp(28px, 3vw, 32px);
+    font-weight: 550;
+    line-height: 1.1;
+    letter-spacing: -.045em;
+    text-wrap: balance;
+    & span { display: block; margin-bottom: 12px; color: var(--accent); }
+  }
+  & p {
+    color: var(--tone);
+    font-size: 18px;
+    line-height: 1.7;
+    text-wrap: pretty;
+  }
+  & p + p { margin-top: 18px; }
+  & :is(p, address) a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent);
+    text-underline-offset: 3px;
+    overflow-wrap: anywhere;
+    &:hover { text-decoration-color: currentColor; }
+  }
+  @media (width <= 980px) {
+    gap: 24px;
+    padding: 42px 0;
+    & p { font-size: 17px; }
+  }
+  @media (width < 740px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 19px;
+    padding: 35px 0;
+  }
+}

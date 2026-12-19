@@ -122,13 +122,13 @@ export function AreaDemo({ onTakeOver }: { onTakeOver?: () => void }) {
           aria-hidden
           className={`pointer-events-none absolute inset-0 grid place-items-center opacity-0 transition-opacity duration-150 ${frame && frame.width > 210 && frame.height > 100 && !dragging ? "group-hover:opacity-100 group-focus-visible:opacity-100" : ""}`}
         >
-          <span className="rounded-full bg-black/60 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md">
+          <span className="glass-hud rounded-full px-3 py-1.5 text-xs font-medium">
             <span className="group-focus-visible:hidden">Drag to move or resize</span>
             <span className="hidden group-focus-visible:block">Arrows to move · ⇧ to resize</span>
           </span>
         </span>
         <span
-          className={`pointer-events-none absolute rounded-md bg-[#11151cde] px-2 py-1 text-[11px] leading-[14px] font-medium tracking-normal whitespace-nowrap text-white tabular-nums shadow-sm ring-1 ring-white/15 ${inside ? "right-[14px] bottom-[12px]" : "-bottom-[27px] left-[calc(100%+9px)] compact:right-[11px] compact:bottom-[9px] compact:left-auto"}`}
+          className={`glass-hud pointer-events-none absolute rounded-full px-2.5 py-1 text-[11px] leading-[14px] font-medium tracking-normal whitespace-nowrap tabular-nums ${inside ? "right-[14px] bottom-[12px]" : "-bottom-[27px] left-[calc(100%+9px)] compact:right-[11px] compact:bottom-[9px] compact:left-auto"}`}
         >
           {frame ? `${frame.width} × ${frame.height}` : "Area"}
         </span>

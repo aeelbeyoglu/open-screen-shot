@@ -57,8 +57,8 @@ export function ClipDemo() {
 
   return (
     <div role="group" aria-label="Trim a sample screen recording" className={`${styles.studio} grid min-w-0 place-items-center overflow-hidden rounded-[24px] py-[9%] phone:rounded-[18px]`}>
-      <div className="relative w-[83%] overflow-hidden rounded-2xl bg-[#17191f] text-white shadow-[0_22px_38px_-6px_#0b103e77,0_4px_8px_#080d232b] ring-1 ring-white/30 compact:w-[90%] phone:rounded-xl">
-        <div className="relative grid h-9 place-items-center text-xs font-medium text-white/85 phone:h-8 phone:text-[11px]">
+      <div className="glass relative w-[83%] overflow-hidden rounded-[20px] compact:w-[90%] phone:rounded-2xl">
+        <div className="relative grid h-9 place-items-center text-xs font-medium phone:h-8 phone:text-[11px]">
           <span aria-hidden className="absolute left-3 flex gap-1.5">
             <span className="size-2.5 rounded-full bg-[#ff5f57] phone:size-2" />
             <span className="size-2.5 rounded-full bg-[#febc2e] phone:size-2" />
@@ -66,7 +66,7 @@ export function ClipDemo() {
           </span>
           Review recording
         </div>
-        <div aria-hidden className={`landscape pointer-events-none relative grid aspect-[2.1] place-items-center overflow-hidden ${slide.crop}`}>
+        <div aria-hidden className={`landscape pointer-events-none relative grid aspect-[2.1] place-items-center overflow-hidden text-white ${slide.crop}`}>
           <div className="absolute inset-0 bg-linear-to-b from-[#080e24]/15 via-[#080e24]/30 to-[#080e24]/10" />
           <div className="relative text-center text-white drop-shadow-md">
             <span className="block text-[10px] font-medium tracking-[0.24em] uppercase phone:text-[8px]">Field notes</span>
@@ -111,15 +111,15 @@ export function ClipDemo() {
               onChange={e => trim(start, e.target.valueAsNumber, e.target.valueAsNumber)}
             />
           </div>
-          <div className="-mx-2 flex h-12 items-center gap-1 text-xs text-white/80 tabular-nums phone:gap-0.5">
+          <div className="-mx-2 flex h-12 items-center gap-1 text-xs tabular-nums phone:gap-0.5">
             <button type="button" onClick={togglePlayback} aria-label={playing ? "Pause clip" : "Play clip"}
-              className="press grid size-11 place-items-center rounded-xl text-white outline-white hover:bg-white/10 focus-visible:-outline-offset-2">
+              className="glass-choice press grid size-11 place-items-center focus-visible:-outline-offset-2">
               {playing ? <Pause size={17} fill="currentColor" /> : <Play size={17} fill="currentColor" />}
             </button>
             <span>{clock(start)} – {clock(end)}</span>
-            <span className="ml-auto text-white" aria-live="polite">{end - start}s clip</span>
+            <span className="ml-auto" aria-live="polite">{end - start}s clip</span>
             <button type="button" aria-label="Reset trim" onClick={() => trim(0, duration, 0)}
-              className="press grid size-11 place-items-center rounded-xl text-white outline-white hover:bg-white/10 focus-visible:-outline-offset-2">
+              className="glass-choice press grid size-11 place-items-center focus-visible:-outline-offset-2">
               <RotateCcw size={16} />
             </button>
           </div>

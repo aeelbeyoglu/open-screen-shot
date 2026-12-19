@@ -76,7 +76,7 @@ struct RecordOptions {
         controls.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         let sources = [options.audio ? "Audio" : "", options.microphoneID == nil ? "" : "Mic"].filter { !$0.isEmpty }
         let sound = label(sources.isEmpty ? "Silent" : sources.joined(separator: " + "), size: 11, color: .secondaryLabelColor)
-        stopButton.bezelColor = .systemRed
+        stopButton.glass().bezelColor = .systemRed
         controls.contentView?.embed(row([column([timeLabel, sound], gap: 1), spacer(), pause, stopButton, restart, discard]), 12)
         if let screen = target.screen {
             controls.setFrameOrigin(CGPoint(x: screen.visibleFrame.midX - 241, y: screen.visibleFrame.minY + 24))

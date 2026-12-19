@@ -64,7 +64,7 @@ export function TicketDemo() {
   return (
     <div className={`${styles.ticketScene} flex min-w-0 flex-col justify-center overflow-hidden rounded-[24px] pt-[13%] pb-[10%] phone:rounded-[18px]`}>
       <Ticket />
-      <div className="scene-glass relative z-10 -mt-[11%] mr-[9%] w-[61%] min-w-[276px] self-end bg-paper p-4 compact:mr-[6%] compact:w-[72%] phone:min-w-0 phone:w-[88%] phone:p-3">
+      <div className="glass relative z-10 -mt-[11%] mr-[9%] w-[61%] min-w-[276px] self-end rounded-[22px] p-4 compact:mr-[6%] compact:w-[72%] phone:min-w-0 phone:w-[88%] phone:p-3">
         <div className="mb-2.5 flex items-center gap-2 text-sm font-medium">
           <ScanText size={17} aria-hidden className="text-accent" />
           Recognized text
@@ -82,7 +82,7 @@ export function TicketDemo() {
           />
           <button
             type="button" onClick={copy} disabled={!code.trim()} aria-live="polite"
-            className="press flex h-11 min-w-[90px] items-center justify-center gap-1.5 rounded-lg bg-ink px-2 text-sm font-medium text-paper hover:bg-ink/90 disabled:opacity-50"
+            className="glass-action press flex h-11 min-w-[90px] items-center justify-center gap-1.5 px-2 text-sm font-medium disabled:opacity-50"
           >
             {result === "copied" ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}
             {result === "copied" ? "Copied" : result === "selected" ? "Selected" : "Copy"}

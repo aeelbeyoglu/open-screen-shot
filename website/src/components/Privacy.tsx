@@ -37,7 +37,7 @@ function HistoryStack() {
     <div className="relative grid w-full max-w-[330px] place-items-center">
       <div className="landscape absolute w-[41%] -translate-x-[42%] -rotate-12 aspect-[1.35] rounded-xl border-[5px] border-white bg-size-[205%] bg-position-[10%_62%] shadow-lg" />
       <div className="landscape relative w-[41%] translate-x-[24%] rotate-[8deg] aspect-[1.35] rounded-xl border-[5px] border-white bg-size-[155%] bg-position-[95%_36%] shadow-lg" />
-      <span className="scene-glass absolute bottom-0 flex translate-y-1/4 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium">
+      <span className="glass absolute bottom-0 flex translate-y-1/4 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium">
         <Clock3 size={14} /> 24 hours
       </span>
     </div>

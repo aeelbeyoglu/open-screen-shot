@@ -80,7 +80,7 @@ export function FeatureRail({ features }: FeatureRailProps) {
           One menu bar icon.
           <span className="block text-tone">Six everyday tools.</span>
         </h2>
-        <div className="col-start-2 row-start-2 flex gap-2 self-end phone:row-start-1">
+        <div className="glass col-start-2 row-start-2 flex items-center gap-1 self-end rounded-full p-1 phone:row-start-1">
           {controls.map(({ label, icon: Icon, direction }) => (
             <button
               key={label}
@@ -89,7 +89,7 @@ export function FeatureRail({ features }: FeatureRailProps) {
               aria-controls="feature-cards"
               disabled={direction === -1 ? atStart : atEnd}
               onClick={(event) => move(direction, event.detail === 0)}
-              className="press grid size-11 place-items-center rounded-full border border-edge bg-surface shadow-xs enabled:hover:bg-ink enabled:hover:text-paper disabled:opacity-35"
+              className="glass-choice press grid size-11 place-items-center focus-visible:-outline-offset-2 disabled:opacity-35"
             >
               <Icon size={18} aria-hidden />
             </button>

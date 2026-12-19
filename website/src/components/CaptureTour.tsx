@@ -1,11 +1,9 @@
 "use client";
 
 import { useLayoutEffect, useRef } from "react";
-import {
-  ArrowUpRight, Check, CircleFadingPlus, Copy, Highlighter, MousePointer2,
-  Pencil, Square, Type,
-} from "lucide-react";
+import { Check, Copy, MousePointer2, Pencil } from "lucide-react";
 import { animateCapture } from "@/lib/captureTour";
+import { AnnotationTools } from "./AnnotationTools";
 
 export function CaptureTour({ paused }: { paused: boolean }) {
   const stage = useRef<HTMLDivElement>(null);
@@ -68,36 +66,25 @@ export function CaptureTour({ paused }: { paused: boolean }) {
           <div className="absolute -top-1 -left-1 size-2 rounded-full bg-white" />
           <div data-ne className="absolute -top-1 -right-1 size-2 rounded-full bg-white" />
           <div data-sw className="absolute -bottom-1 -left-1 size-2 rounded-full bg-white" />
-          <div data-size className="absolute right-3 bottom-3 rounded-md bg-black/75 px-2 py-1 text-[11px] font-medium tracking-normal text-white tabular-nums" />
+          <div data-size className="glass-hud absolute right-3 bottom-3 rounded-full px-2.5 py-1 text-[11px] font-medium tracking-normal tabular-nums" />
         </div>
 
         <div data-shot className="absolute inset-0 overflow-hidden rounded-[14px] shadow-[0_18px_44px_-4px_#070e2780,0_3px_10px_#0004] ring-2 ring-white/85 dark:ring-white/40">
           <div data-wallpaper className="hero-sky absolute isolate" />
           <div data-flash className="absolute inset-0 bg-white" />
-          <div data-editor className="absolute inset-x-0 top-0 flex h-10 items-center gap-3 bg-surface/95 px-2 text-ink shadow-sm phone:gap-2">
-            <div className="mx-1 flex gap-1.5 compact:hidden">
-              <span className="size-2.5 rounded-full bg-[#ff5f57]" />
-              <span className="size-2.5 rounded-full bg-[#febc2e]" />
-              <span className="size-2.5 rounded-full bg-[#28c840]" />
-            </div>
-            <MousePointer2 size={16} className="phone:hidden" />
-            <ArrowUpRight size={26} className="rounded-[7px] bg-[#087af5] p-1 text-white" />
-            <Square size={15} />
-            <Type size={16} />
-            <Highlighter size={16} className="phone:hidden" />
-            <CircleFadingPlus size={17} />
-            <span className="size-3.5 rounded-full bg-[#ff4136] ring-1 ring-black/10" />
-            <span data-copy className="ml-auto flex h-[26px] w-[68px] items-center justify-center gap-1.5 rounded-[7px] bg-[#087af5] text-xs font-medium text-white shadow-sm">
+          <div data-editor className="@container absolute inset-x-0 top-0 flex h-11 items-center justify-between px-1.5">
+            <AnnotationTools />
+            <span data-copy className="glass-action flex h-[30px] w-[68px] items-center justify-center gap-1.5 text-xs font-medium">
               <Copy size={13} /> Copy
             </span>
           </div>
-          <svg data-ink className="absolute inset-0 size-full drop-shadow-[0_1px_2px_#30130077]" fill="none" stroke="#ff4136" strokeLinecap="round" strokeLinejoin="round">
+          <svg data-ink className="absolute inset-0 size-full stroke-annotation drop-shadow-[0_1px_2px_#30130077]" fill="none" strokeLinecap="round" strokeLinejoin="round">
             <path data-line />
             <path data-head />
           </svg>
         </div>
 
-        <div data-shortcut className="scene-glass absolute top-1/2 left-1/2 flex -translate-1/2 items-center gap-1.5 px-3 py-2.5 text-sm font-medium whitespace-nowrap">
+        <div data-shortcut className="glass absolute top-1/2 left-1/2 flex -translate-1/2 items-center gap-1.5 rounded-[18px] px-3 py-2.5 text-sm font-medium whitespace-nowrap">
           <span className="mr-1">Capture area</span>
           <kbd data-keys className="flex gap-1.5 font-sans">
             {["⌃", "⇧", "4"].map((key) => (
@@ -105,11 +92,11 @@ export function CaptureTour({ paused }: { paused: boolean }) {
             ))}
           </kbd>
         </div>
-        <div data-annotate className="absolute flex -translate-1/2 items-center gap-1.5 rounded-full border border-white/25 bg-black/75 px-3 py-1.5 text-xs font-medium text-white shadow-md">
+        <div data-annotate className="glass-hud absolute flex -translate-1/2 items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium">
           <Pencil size={13} /> Annotate
         </div>
-        <div data-copied className="scene-glass absolute left-1/2 flex -translate-x-1/2 items-center gap-2 px-3 py-2 text-sm font-medium whitespace-nowrap">
-          <span className="grid size-5 place-items-center rounded-full bg-[#12874a] text-white">
+        <div data-copied className="glass absolute left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full px-3 py-2 text-sm font-medium whitespace-nowrap">
+          <span className="glass-selected grid size-5 place-items-center rounded-full">
             <Check size={14} strokeWidth={3} />
           </span>
           Copied to clipboard

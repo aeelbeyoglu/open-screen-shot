@@ -2,7 +2,7 @@ import type { Feature, Shortcut, Step } from "@/types";
 
 export const productName = "Open Screen Shot";
 export const repository = "https://github.com/aeelbeyoglu/open-screen-shot";
-export const version = "0.1.2";
+export const version = "0.1.3";
 export const releaseNotes = `${repository}/releases/tag/v${version}`;
 export const downloadUrl = `${repository}/releases/download/v${version}/Open-Screen-Shot-${version}-arm64.dmg`;
 
@@ -20,7 +20,7 @@ export const features = [
   {
     id: "text",
     title: "Copy image text",
-    description: "Select text on your screen, or open a saved PNG or JPEG and choose Copy text in the editor.",
+    description: "Select text on your screen, or open a saved PNG or JPEG and choose Recognize Text in the editor.",
   },
   {
     id: "pin",

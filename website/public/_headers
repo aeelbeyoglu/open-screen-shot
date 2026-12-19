@@ -9,3 +9,6 @@
 
 /images/*
   Cache-Control: public, max-age=86400
+
+/design.md
+  Content-Type: text/markdown; charset=utf-8

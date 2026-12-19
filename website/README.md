@@ -22,6 +22,14 @@ npm run dev
 
 Edit the release version, links, feature descriptions and shortcuts in [src/data/product.ts](src/data/product.ts). The download link targets the Apple silicon DMG in the matching GitHub release. The walkthrough imports the light and dark editor screenshots from [docs/images](../docs/images) in the repository root.
 
+## About and blog
+
+The [About page](src/app/about/page.tsx) introduces the publisher and guide author. Author names in [content/blog](content/blog) resolve to a portrait, profile link and structured data in [src/data/authors.ts](src/data/authors.ts).
+
+To add a guide, copy [an existing post](content/blog/capture-part-of-screen-mac.md) to a new lowercase, hyphenated Markdown filename. The filename becomes the URL under `/blog/`. Keep `title`, `description`, `category`, `author`, `cover` and a quoted `publishedAt` date in YYYY-MM-DD format. Use `updatedAt` for a later revision. Available cover designs are `capture`, `ticket`, `movie` and `private`.
+
+Start with a short paragraph that answers the question in the title. The template supplies the H1 and builds the table of contents from H2 headings. Only use trusted, reviewed Markdown. The build renders the guide, generates a social preview image and adds the URL to the sitemap. The newest post leads the [blog listing](src/app/blog/page.tsx), with filenames breaking ties alphabetically.
+
 ## Checks
 
 Run these commands from `website/`.

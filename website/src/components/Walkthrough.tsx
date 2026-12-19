@@ -35,7 +35,7 @@ function Illustration({ id }: Pick<Step, "id">) {
 
   return (
     <div className="relative w-[82%] max-w-[370px] pt-8">
-      <div className="scene-glass flex flex-col items-center gap-2 p-3 pb-10">
+        <div className="glass flex flex-col items-center gap-2 rounded-2xl p-3 pb-10">
         <div className="mb-3 flex w-full items-center gap-1.5 border-b border-edge pb-3">
           <span className="size-2 rounded-full bg-[#ff5f57]" />
           <span className="size-2 rounded-full bg-[#febc2e]" />

@@ -99,7 +99,7 @@ enum Movies {
                 do { try self.item.export(to: url) } catch { report(error) }
             },
             ActionButton("Cancel export") { [weak self] in self?.job?.cancel() },
-            ActionButton("Trim to new clip") { [weak self] in self?.trim() }
+            ActionButton("Trim to new clip") { [weak self] in self?.trim() }.glass()
         ])
         panelBody([view, bar, actions], in: panel.contentView!)
         Task { [weak self] in

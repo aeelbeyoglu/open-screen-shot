@@ -1,18 +1,33 @@
 import AppKit
 import UniformTypeIdentifiers
 
-
 @MainActor final class Editor: NSObject, NSWindowDelegate {
-    let panel = makeWindow("Annotate", width: 940, height: 650)
+    let panel = makeWindow("Annotate", width: 940, height: 680)
     let canvas: Canvas
     let capture: Capture?
     let scroll = NSScrollView()
+    private let palette = InkPalette()
+    private let sizes = MarkSizePicker()
+    private let context = label("", size: 12, weight: .medium, color: .secondaryLabelColor)
+    private let toolName = label("", size: 12, weight: .semibold)
+    private let guidance = label("", size: 12, color: .secondaryLabelColor)
+    private var tools: [Tool: EditorButton] = [:]
+    private var hoveredTool: Tool?
+    private let front = EditorButton("", "square.3.layers.3d.top.filled", hint: "Bring to front", height: 30) {}
+    private let back = EditorButton("", "square.3.layers.3d.bottom.filled", hint: "Send to back", height: 30) {}
+    private lazy var selectionActions = row([
+        EditorButton("", "plus.square.on.square", hint: "Duplicate (⌘D)", height: 30) { [weak self] in self?.canvas.editSelected("Duplicate") },
+        front, back,
+        EditorButton("", "trash", hint: "Delete (⌫)", height: 30) { [weak self] in self?.canvas.editSelected("Delete") }
+    ], gap: 2)
+    private let undo = EditorButton("", "arrow.uturn.backward", hint: "Undo (⌘Z)") {}
+    private let redo = EditorButton("", "arrow.uturn.forward", hint: "Redo (⇧⌘Z)") {}
+    private let scale = EditorButton("100%", hint: "Actual size (⌘1)", width: 54) {}
+    private let zoomOut = EditorButton("", "minus", hint: "Zoom out (⌘−)", height: 28) {}
+    private let zoomIn = EditorButton("", "plus", hint: "Zoom in (⌘+)", height: 28) {}
     private let dimensions = label("", size: 12, color: .secondaryLabelColor)
-    private let tips = label("", size: 12, color: .secondaryLabelColor)
-    private let palette = NSColorWell()
-    private let sizes = popup(["Thin","Regular","Bold","Heavy"], index: 1)
-    private var tools: [ActionButton] = []
     private var lastCrop = CGRect.zero
+    private var fitsWindow = true
     private var closed = false
     var onCommit: ((CGImage, String) -> Bool)?
     var onClose: (() -> Void)?
@@ -21,53 +36,22 @@ import UniformTypeIdentifiers
         canvas = Canvas(source: image, drawing: state ?? Drawing(image: image))
         self.capture = capture
         super.init()
-        panel.delegate = self
         panel.minSize = NSSize(width: 805, height: 410)
+        panel.titlebarAppearsTransparent = true
+        panel.titlebarSeparatorStyle = .none
         scroll.contentView = CenteredClip()
         scroll.documentView = canvas
         scroll.drawsBackground = true
-        scroll.backgroundColor = .underPageBackgroundColor
+        scroll.backgroundColor = .editorWorkspace
         scroll.hasHorizontalScroller = true
         scroll.hasVerticalScroller = true
         scroll.autohidesScrollers = true
-        palette.color = .systemRed
-        palette.target = self; palette.action = #selector(styleChanged)
-        sizes.target = self; sizes.action = #selector(styleChanged)
-        sizes.setAccessibilityLabel("Stroke and text size")
-        for tool in Tool.allCases {
-            let button = ActionButton("", tool.symbol, hint: tool.rawValue) { [weak self] in self?.select(tool) }
-            button.setButtonType(.toggle)
-            button.size(36, 30)
-            tools.append(button)
-        }
-        let toolbar = row(tools + [spacer(), palette.size(42, 26), sizes, ActionButton("Resize…") { [weak self] in self?.resize() }], gap: 4)
-        let editBar = row([
-            ActionButton("", "arrow.uturn.backward", hint: "Undo") { [weak self] in self?.canvas.undoEdit() },
-            ActionButton("", "arrow.uturn.forward", hint: "Redo") { [weak self] in self?.canvas.redoEdit() },
-            tips, spacer(),
-            ActionButton("", "minus.magnifyingglass", hint: "Zoom out") { [weak self] in self?.zoom(0.8) },
-            ActionButton("Fit") { [weak self] in self?.fit() },
-            ActionButton("", "plus.magnifyingglass", hint: "Zoom in") { [weak self] in self?.zoom(1.25) },
-            dimensions
-        ])
-        let buttons = row([
-            ActionButton("Save project…", "doc.badge.plus") { [weak self] in self?.saveProject() },
-            ActionButton("Copy text", "text.viewfinder") { [weak self] in self?.finish("ocr") },
-            spacer(),
-            ActionButton("Pin", "pin") { [weak self] in self?.finish("pin") },
-            ActionButton("Save as…", "square.and.arrow.down") { [weak self] in self?.finish("save") },
-            ActionButton("Copy", "doc.on.doc") { [weak self] in self?.finish("copy") }.primary(),
-            ActionButton("Done") { [weak self] in self?.finish("done") }
-        ])
-        let organize = row(["Duplicate", "Front", "Back", "Delete"].map { name in
-            ActionButton(name) { [weak self] in self?.canvas.editSelected(name) }
-        } + [spacer()])
-        organize.identifier = .init("organize")
-        organize.isHidden = true
-        panelBody([toolbar, organize, scroll, editBar, buttons], in: panel.contentView!, margin: 14, gap: 9)
+        panelBody([toolbar(), line(), scroll, statusBar(), line(), footer()], in: panel.contentView!, margin: 0, gap: 0)
+
         canvas.changed = { [weak self] in self?.refresh() }
         canvas.command = { [weak self] in self?.finish($0) }
-        select(.arrow)
+        canvas.zoomCommand = { [weak self] in self?.zoom($0) }
+        panel.delegate = self
         panel.contentView?.layoutSubtreeIfNeeded()
         refresh()
     }
@@ -75,52 +59,187 @@ import UniformTypeIdentifiers
     func show() {
         panel.present()
         panel.makeFirstResponder(canvas)
-        fit()
+        zoom(.fit)
     }
 
-    private func select(_ tool: Tool) {
-        canvas.tool = tool
-        for (b, t) in zip(tools, Tool.allCases) { b.state = tool == t ? .on : .off }
-        (panel.contentView?.subviews.first as? NSStackView)?.arrangedSubviews.first(where: { $0.identifier?.rawValue == "organize" })?.isHidden = tool != .move
-        switch tool {
-        case .move: tips.stringValue = "Drag to move • Bottom right to resize • Double-click text to edit"
-        case .cover: tips.stringValue = "Opaque cover • External copies are flattened"
-        case .crop: tips.stringValue = "Drag the area to keep • Undo to restore"
-        case .step, .text: tips.stringValue = "Click to place a \(tool.rawValue.lowercased())"
-        default: tips.stringValue = "\(tool.rawValue) • Drag to draw"
+    private func bar(_ views: [NSView], height: CGFloat, gap: CGFloat = 8) -> NSStackView {
+        let strip = row(views, gap: gap)
+        strip.edgeInsets = NSEdgeInsets(top: 0, left: 16, bottom: 0, right: 16)
+        return strip.size(nil, height)
+    }
+
+    private func divider() -> NSView { line().size(1, 18) }
+
+    private func toolbar() -> NSView {
+        let groups: [[Tool]] = [[.move], [.arrow, .line, .box, .oval], [.pen, .highlight, .text, .step], [.cover, .crop]]
+        var items: [NSView] = []
+        for group in groups {
+            if !items.isEmpty { items.append(divider()) }
+            items.append(row(group.map { tool in
+                let help = "\(tool.rawValue) (\(tool.shortcut.uppercased()))"
+                let button = EditorButton("", tool.symbol, hint: help) { [weak self] in
+                    guard let self else { return }
+                    self.canvas.tool = tool
+                    self.tools[tool]?.state = .on
+                    self.panel.makeFirstResponder(self.canvas)
+                }
+                button.setButtonType(.toggle)
+                button.onHover = { [weak self] hovering in
+                    self?.hoveredTool = hovering ? tool : nil
+                    self?.updateGuidance()
+                }
+                tools[tool] = button
+                return button
+            }, gap: 2))
         }
+        palette.onPick = { [weak self] color in
+            self?.canvas.applyStyle(color: color)
+            self?.palette.display(color)
+        }
+        sizes.target = self
+        sizes.action = #selector(weightChanged)
+        let drawing = row(items, gap: 5).size(nil, 40)
+        drawing.edgeInsets = NSEdgeInsets(top: 0, left: 5, bottom: 0, right: 5)
+        let style = row([context, palette, sizes.size(100, 30)], gap: 6)
+        style.edgeInsets = NSEdgeInsets(top: 0, left: 9, bottom: 0, right: 9)
+        style.size(nil, 40)
+        let strip = bar([ControlSurface.group(drawing), spacer(), ControlSurface.group(style)], height: 56, gap: 6)
+        return ControlSurface.toolbar(strip)
+    }
+
+    private func statusBar() -> NSView {
+        undo.invoke = { [weak self] in self?.canvas.undoEdit() }
+        redo.invoke = { [weak self] in self?.canvas.redoEdit() }
+        front.invoke = { [weak self] in self?.canvas.editSelected("Front") }
+        back.invoke = { [weak self] in self?.canvas.editSelected("Back") }
+        guidance.setContentCompressionResistancePriority(.init(250), for: .horizontal)
+        scale.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+        scale.invoke = { [weak self] in self?.zoom(.actual) }
+        zoomOut.invoke = { [weak self] in self?.zoom(.farther) }
+        zoomIn.invoke = { [weak self] in self?.zoom(.closer) }
+        let fit = EditorButton("Fit", hint: "Fit to window (⌘0)", width: 40) { [weak self] in self?.zoom(.fit) }
+        let zoomControls = row([zoomOut, scale, zoomIn, fit], gap: 0)
+        dimensions.font = .monospacedDigitSystemFont(ofSize: 12, weight: .regular)
+        let resize = EditorButton("Resize…", "arrow.up.left.and.arrow.down.right", width: 80, height: 28) {
+            [weak self] in self?.resize()
+        }
+        resize.font = .systemFont(ofSize: 12, weight: .medium)
+        return bar([row([undo, redo], gap: 0), divider(), toolName, guidance, selectionActions, spacer(),
+                    zoomControls, divider(), dimensions, resize], height: 38)
+    }
+
+    private func footer() -> NSView {
+        let copy = ActionButton("Copy", "doc.on.doc", hint: "Copy image (⌘C or Return)") {
+            [weak self] in self?.finish("copy")
+        }.primary()
+        let save = ActionButton("Save As…", "square.and.arrow.down", hint: "Save a flattened PNG or JPEG (⌘S)") {
+            [weak self] in self?.finish("save")
+        }.glass()
+        for button in [save, copy] {
+            button.controlSize = .large
+            button.setAccessibilityLabel(button.title)
+            button.setAccessibilityHelp(button.toolTip)
+        }
+        return bar([
+            EditorButton("Save Project…", "doc.badge.plus", hint: "Save an editable project with the original image") {
+                [weak self] in self?.saveProject()
+            },
+            EditorButton("Recognize Text", "text.viewfinder", hint: "Review text and QR codes before copying") {
+                [weak self] in self?.finish("ocr")
+            },
+            EditorButton("Pin", "pin", hint: "Pin the edited image on screen") { [weak self] in self?.finish("pin") },
+            spacer(),
+            EditorButton("Done", hint: "Keep edits and return to the preview") { [weak self] in self?.finish("done") },
+            save, copy.size(94)
+        ], height: 52)
+    }
+
+    private func updateGuidance() {
+        if let mark = canvas.selectedMark, hoveredTool == nil {
+            toolName.stringValue = mark.tool.rawValue
+            guidance.stringValue = mark.tool == .text ? "Double-click to edit" : mark.canResize ? "Drag corner to resize" : "Drag to move"
+        } else {
+            let tool = hoveredTool ?? canvas.tool
+            toolName.stringValue = hoveredTool == nil ? tool.rawValue : "\(tool.rawValue) (\(tool.shortcut.uppercased()))"
+            guidance.stringValue = tool.guidance
+        }
+    }
+
+    private func refresh() {
+        hoveredTool = nil
+        let size = canvas.drawing.output
+        dimensions.stringValue = "\(Int(size.width)) × \(Int(size.height)) px"
+        undo.isEnabled = canvas.dirty
+        redo.isEnabled = canvas.canRedo
+        for (tool, button) in tools { button.state = canvas.tool == tool ? .on : .off }
+        selectionActions.isHidden = canvas.selected == nil
+        if let index = canvas.selected {
+            front.isEnabled = index < canvas.drawing.marks.count - 1
+            back.isEnabled = index > 0
+        }
+        updateGuidance()
+        updateStyle()
+        if lastCrop != canvas.drawing.crop { lastCrop = canvas.drawing.crop; zoom(.fit) }
+    }
+
+    private func updateStyle() {
+        let mark = canvas.selectedMark
+        let tool = mark?.tool ?? canvas.tool
+        switch tool {
+        case .crop: context.stringValue = "Release to crop · ⌘Z to restore"
+        case .cover: context.stringValue = "Opaque black · Flattened on export"
+        case .move: context.stringValue = "Double-click text to edit it"
+        default: context.stringValue = ""
+        }
+        context.isHidden = context.stringValue.isEmpty
+        palette.isHidden = !context.isHidden
+        sizes.isHidden = palette.isHidden || tool == .highlight
+        if palette.isHidden { palette.deactivate(); return }
+        palette.display(mark?.ink ?? canvas.color)
+        if !sizes.isHidden { sizes.display(tool, weight: mark?.width ?? canvas.weight) }
+    }
+
+    @objc private func weightChanged() {
+        guard let value = sizes.selectedItem?.representedObject as? CGFloat else { return }
+        canvas.applyStyle(weight: value)
         panel.makeFirstResponder(canvas)
     }
 
-    @objc private func styleChanged() {
-        canvas.color = palette.color
-        canvas.weight = [2, 5, 8, 12][sizes.indexOfSelectedItem]
-        canvas.editSelected("Style")
+    private func zoom(_ command: Canvas.Zoom) {
+        let viewport = scroll.contentView.bounds, image = canvas.drawing.crop.size
+        guard viewport.width > 32, viewport.height > 32 else { return }
+        let fit = min((viewport.width - 32)/image.width, (viewport.height - 32)/image.height, 1)
+        let minimum = min(fit, 0.1)
+        let old = canvas.zoom
+        let next: CGFloat
+        switch command {
+        case .fit: next = fit
+        case .actual: next = 1
+        case .closer: next = min(6, old * 1.25)
+        case .farther: next = max(minimum, old * 0.8)
+        }
+        fitsWindow = command == .fit
+        canvas.updateZoom(next)
+        if !fitsWindow {
+            // Keep the pixel at the center of a panned viewport under the same point.
+            canvas.scroll(CGPoint(x: viewport.midX * next/old - viewport.width/2,
+                                  y: viewport.midY * next/old - viewport.height/2))
+        }
+        zoomOut.isEnabled = next > minimum
+        zoomIn.isEnabled = next < 6
+        scale.title = Double(next).formatted(.percent.precision(.fractionLength(next < 0.01 ? 1 : 0)))
+        scale.setAccessibilityLabel("Zoom \(scale.title), show actual size")
     }
-    private func refresh() {
-        let size = canvas.drawing.output
-        dimensions.stringValue = "\(Int(size.width)) × \(Int(size.height)) px"
-        if lastCrop != canvas.drawing.crop { lastCrop = canvas.drawing.crop; fit() }
-    }
-    private func zoom(_ by: CGFloat) { canvas.updateZoom(canvas.zoom * by) }
-    private func fit() {
-        let viewport = scroll.contentSize, image = canvas.drawing.crop.size
-        canvas.updateZoom(min((viewport.width - 20)/image.width, (viewport.height - 20)/image.height, 1))
+
+    func windowDidResize(_ notification: Notification) {
+        if fitsWindow { zoom(.fit) }
     }
 
     private func resize() {
         var state = canvas.drawing
-        let w = NSTextField(string: String(Int(state.output.width)))
-        let h = NSTextField(string: String(Int(state.output.height)))
-        let ratio = checkbox("Keep proportions using width", true)
-        let unit = popup(["Pixels","Percent"])
-        let form = column([row([w.size(78), label("×"), h.size(78), unit]), ratio])
-        form.frame.size = form.fittingSize
-        guard alert("Output size", "Resize the final image. Marks stay editable.", ["Apply","Cancel"], accessory: form) == 0 else { return }
-        var x = w.doubleValue, y = h.doubleValue
-        if unit.indexOfSelectedItem == 1 { x *= state.output.width / 100; y *= state.output.height / 100 }
-        if ratio.state == .on { y = x * state.output.height / state.output.width }
-        state.output = CGSize(width: x.rounded(), height: y.rounded())
+        let form = ResizeForm(size: state.output)
+        guard alert("Resize image", "Set the output dimensions. Marks stay editable.", ["Resize", "Cancel"], accessory: form) == 0 else { return }
+        state.output = form.output
         do { try state.validate(canvas.source); canvas.commit(state) } catch { report(error) }
     }
 
@@ -142,5 +261,8 @@ import UniformTypeIdentifiers
     func windowShouldClose(_ sender: NSWindow) -> Bool {
         closed || !canvas.dirty || alert("Discard these edits?", "Use Done to keep your flattened image.", ["Discard", "Cancel"]) == 0
     }
-    func windowWillClose(_ notification: Notification) { onClose?() }
+    func windowWillClose(_ notification: Notification) {
+        palette.deactivate()
+        onClose?()
+    }
 }

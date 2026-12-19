@@ -1,7 +1,7 @@
 import AppKit
 
 /// The same control strip is used for All-In-One and Record Screen.
-final class CaptureBar: NSVisualEffectView {
+final class CaptureBar: NSView {
     private static let sources: [Command] = [.area, .window, .display]
     private static let actions: [Command] = [.area, .text, .record]
     private let sources = NSSegmentedControl()
@@ -13,23 +13,17 @@ final class CaptureBar: NSVisualEffectView {
     init(selection: SelectionView) {
         self.selection = selection
         super.init(frame: .zero)
-        material = .hudWindow
-        state = .active
-        appearance = NSAppearance(named: .darkAqua)
-        wantsLayer = true
-        layer?.cornerRadius = 18
-        layer?.masksToBounds = true
-        layer?.borderWidth = 1
-        layer?.borderColor = NSColor.white.withAlphaComponent(0.18).cgColor
         configure(sources, labels: ["Area", "Window", "Screen"], commands: Self.sources)
         configure(actions, labels: ["Image", "Text", "Video"], commands: Self.actions)
         let cancel = ActionButton("", "xmark", hint: "Cancel (Esc)") { [weak selection] in selection?.owner?.end(nil) }
         sizeButton.invoke = { [weak selection] in selection?.chooseSize() }
         confirm.invoke = { [weak selection] in selection?.accept() }
-        confirm.bezelColor = .controlAccentColor
+        confirm.bezelColor = .captureAction
         confirm.size(100)
         let strip = row([cancel, sources, sizeButton, NSBox.separatorView(), actions, confirm], gap: 10)
-        embed(strip, 12)
+        let padded = NSView()
+        padded.embed(strip, 12)
+        embed(ControlSurface.group(padded, radius: 18, floating: true))
         setFrameSize(fittingSize)
     }
     required init?(coder: NSCoder) { fatalError() }

@@ -42,18 +42,18 @@ function TextDemo() {
   }
 
   return (
-    <div className="w-[254px] rounded-2xl border border-white/25 bg-paper/95 p-3.5 text-left shadow-xl backdrop-blur-md">
+    <div className="glass w-[254px] rounded-[24px] p-3 text-left">
       <textarea
         ref={field}
         aria-label="Recognized sample text"
-        className="mb-3 block w-full resize-none bg-transparent px-1 text-base leading-[22px] select-all"
+        className="mb-2.5 block w-full resize-none rounded-xl bg-surface px-3 py-2 text-base leading-[22px] select-all"
         readOnly
         rows={2}
         value={sample}
       />
       <button
         type="button"
-        className="press flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-ink text-sm font-medium text-paper hover:bg-ink/90"
+        className="glass-action press flex h-11 w-full items-center justify-center gap-2 text-sm font-medium"
         onClick={copy}
         aria-live="polite"
       >
@@ -85,7 +85,7 @@ function RecordingDemo() {
 
   return (
     <div className="selection-frame grid h-[86%] max-h-[252px] w-[74%] max-w-[504px] place-items-center">
-      <div className="flex items-center gap-3 rounded-full border border-white/20 bg-black/70 py-1 pr-1 pl-4 text-sm text-white shadow-md backdrop-blur-md">
+      <div className="glass-hud flex items-center gap-3 rounded-full py-1 pr-1 pl-4 text-sm">
         <span className={`size-2.5 rounded-full ${paused ? "bg-white" : "bg-red-500"}`} />
         Demo
         <span className="tabular-nums">
@@ -109,7 +109,7 @@ function Example({ mode }: { mode: Exclude<CaptureMode, "Area"> }) {
     case "Window":
       return (
         <div className="landscape h-[90%] max-h-[252px] w-[74%] max-w-[430px] overflow-hidden rounded-[14px] border border-white/60 shadow-2xl ring-4 ring-sky-300/60">
-          <div className="relative flex h-[34px] items-center gap-1.5 bg-paper/95 pl-3">
+          <div className="glass relative flex h-[34px] items-center gap-1.5 pl-3">
             <span className="size-2.5 rounded-full bg-[#ff5f57]" />
             <span className="size-2.5 rounded-full bg-[#febc2e]" />
             <span className="size-2.5 rounded-full bg-[#28c840]" />
@@ -132,7 +132,7 @@ function Example({ mode }: { mode: Exclude<CaptureMode, "Area"> }) {
 }
 
 const toolStyle =
-  "flex h-[54px] flex-col items-center justify-center gap-1.5 text-[12px] leading-none font-medium tracking-[-0.01em] phone:h-[50px] phone:text-[11px]";
+  "glass-choice press flex h-[54px] flex-col items-center justify-center gap-1.5 text-[12px] leading-none font-medium tracking-[-0.01em] focus-visible:-outline-offset-2 phone:h-[50px] phone:text-[11px]";
 
 function ToolLabel({ name, icon: Icon }: (typeof tools)[number]) {
   return (
@@ -187,9 +187,14 @@ export function CaptureDemo() {
       aria-label="Capture demo using a sample landscape"
       className="flex flex-1 flex-col-reverse items-center pt-5 pb-[clamp(32px,6vh,64px)] short:pb-7 small-height:pt-4 small-height:pb-5"
     >
-      <div className="flex w-[min(470px,100%-20px)] items-center rounded-[22px] border border-glass-rim bg-surface/90 p-[5px] shadow-[0_0_0_1px_#0001,0_2px_5px_#0002,0_14px_36px_-4px_#0005] backdrop-blur-[16px]">
+      <div className="glass flex w-[min(484px,100%-20px)] items-center rounded-full p-1.5">
         <div role="toolbar" aria-label="Preview a capture mode" onKeyDown={onKeyDown}
-          className="relative grid min-w-0 flex-1 grid-cols-5">
+          className="relative isolate grid min-w-0 flex-1 grid-cols-5">
+          <span
+            aria-hidden
+            className="glass-selected pointer-events-none absolute inset-y-0 left-0 -z-10 w-1/5 rounded-full motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-[var(--ease-move)]"
+            style={{ transform: `translateX(${index * 100}%)` }}
+          />
           {tools.map((tool, i) => (
             <button
               type="button"
@@ -198,21 +203,11 @@ export function CaptureDemo() {
               aria-pressed={index === i}
               tabIndex={index === i ? 0 : -1}
               onClick={() => selectTool(i)}
-              className={`press rounded-2xl hover:bg-ink/[0.075] focus-visible:outline-offset-1 ${toolStyle}`}
+              className={`${toolStyle} aria-pressed:bg-transparent aria-pressed:shadow-none`}
             >
               <ToolLabel {...tool} />
             </button>
           ))}
-          {/* A single moving mask keeps the label and its background in sync. */}
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0 grid grid-cols-5 bg-ink text-paper motion-safe:transition-[clip-path] motion-safe:duration-200 motion-safe:ease-[var(--ease-move)]"
-            style={{ clipPath: `inset(0 ${(tools.length - 1 - index) * 100 / tools.length}% 0 ${index * 100 / tools.length}% round 16px)` }}
-          >
-            {tools.map((tool) => (
-              <span key={tool.name} className={toolStyle}><ToolLabel {...tool} /></span>
-            ))}
-          </div>
         </div>
         <span className="mx-1 h-7 w-px bg-ink/15 phone:mx-0.5" aria-hidden />
         <button
@@ -220,7 +215,7 @@ export function CaptureDemo() {
           onClick={toggleTour}
           aria-label={tour === "playing" ? "Pause capture demo" : "Play capture demo"}
           aria-describedby="tour-description"
-          className={`press w-[15%] min-w-11 rounded-2xl hover:bg-ink/[0.075] focus-visible:outline-offset-1 ${toolStyle}`}
+          className={`${toolStyle} w-[15%] min-w-11`}
         >
           {tour === "playing" ? <CirclePause size={19} aria-hidden /> : <CirclePlay size={19} aria-hidden />}
           {tour === "playing" ? "Pause" : tour === "paused" ? "Play" : "Demo"}

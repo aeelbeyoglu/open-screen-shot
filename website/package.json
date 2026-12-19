@@ -12,7 +12,9 @@
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
+    "gray-matter": "^4.0.3",
     "lucide-react": "^1.93.0",
+    "marked": "^17.0.6",
     "next": "^16.5.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

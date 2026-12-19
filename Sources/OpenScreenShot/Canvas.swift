@@ -12,15 +12,28 @@ final class CenteredClip: NSClipView {
 }
 
 final class Canvas: NSView {
+    enum Zoom { case fit, actual, closer, farther }
     let source: CGImage
     private(set) var drawing: Drawing
-    var tool: Tool = .arrow { didSet { selected = nil; needsDisplay = true } }
-    var color = NSColor.systemRed
+    var tool: Tool = .arrow {
+        didSet {
+            guard tool != oldValue else { return }
+            cancelGesture()
+            window?.invalidateCursorRects(for: self)
+        }
+    }
+    var color = NSColor.annotationRed
     var weight: CGFloat = 5
-    var zoom: CGFloat = 1
+    private(set) var zoom: CGFloat = 1
     var changed: (() -> Void)?
     var command: ((String) -> Void)?
-    private var selected: Int?
+    var zoomCommand: ((Zoom) -> Void)?
+    private(set) var selected: Int?
+    var selectedMark: Mark? {
+        guard let selected, drawing.marks.indices.contains(selected) else { return nil }
+        return drawing.marks[selected]
+    }
+    var canRedo: Bool { !future.isEmpty }
     private var draft: Mark?
     private var original: Drawing?
     private var anchor: CGPoint?
@@ -35,11 +48,19 @@ final class Canvas: NSView {
         self.source = source
         self.drawing = drawing
         super.init(frame: .zero)
+        setAccessibilityElement(true)
+        setAccessibilityRole(.group)
+        setAccessibilityLabel("Screenshot canvas")
     }
     required init?(coder: NSCoder) { fatalError() }
 
+    override func resetCursorRects() {
+        addCursorRect(visibleRect, cursor: tool == .move ? .arrow : tool == .text ? .iBeam : .crosshair)
+    }
+
     func updateZoom(_ value: CGFloat) {
-        zoom = max(0.01, min(value, 6))
+        guard value.isFinite && value > 0 else { return }
+        zoom = value
         setFrameSize(CGSize(width: drawing.crop.width * zoom, height: drawing.crop.height * zoom))
         needsDisplay = true
     }
@@ -62,9 +83,25 @@ final class Canvas: NSView {
         past.append(drawing); drawing = next
         selected = nil; changed?(); needsDisplay = true
     }
-    private var rgb: [CGFloat] {
+    private func rgb(_ color: NSColor) -> [CGFloat] {
         let c = color.usingColorSpace(.sRGB) ?? .red
-        return [c.redComponent, c.greenComponent, c.blueComponent]
+        return [c.redComponent, c.greenComponent, c.blueComponent].map { max(0, min(1, $0)) }
+    }
+
+    // A color change must preserve the selected mark's width, including custom project values.
+    func applyStyle(color newColor: NSColor? = nil, weight newWeight: CGFloat? = nil) {
+        let kind = selectedMark?.tool ?? tool
+        guard kind != .cover, kind != .crop, kind != .move else { return }
+        if let index = selected {
+            var state = drawing
+            if let newColor { state.marks[index].color = rgb(newColor) }
+            if let newWeight, kind != .highlight { state.marks[index].width = newWeight }
+            commit(state)
+        } else {
+            if let newColor { color = newColor }
+            if let newWeight, kind != .highlight { weight = newWeight }
+            changed?()
+        }
     }
 
     func editSelected(_ action: String) {
@@ -76,27 +113,50 @@ final class Canvas: NSView {
         case "Duplicate": mark.translate(dx: 16, dy: 16); s.marks.append(mark); selected = s.marks.count - 1
         case "Front": s.marks.remove(at: index); s.marks.append(mark); selected = s.marks.count - 1
         case "Back": s.marks.remove(at: index); s.marks.insert(mark, at: 0); selected = 0
-        case "Style": mark.color = rgb; mark.width = weight; s.marks[index] = mark
         default: return
         }
         commit(s)
     }
+    private func cancelGesture() {
+        if let original { drawing = original }
+        original = nil; draft = nil; anchor = nil; selected = nil
+        changed?()
+        needsDisplay = true
+    }
+
     override func keyDown(with event: NSEvent) {
+        if event.keyCode == 53 { cancelGesture(); return }
+        guard anchor == nil, event.modifierFlags.intersection([.command, .control, .option]).isEmpty else {
+            return super.keyDown(with: event)
+        }
         if event.keyCode == 51 || event.keyCode == 117 { editSelected("Delete"); return }
-        if event.keyCode == 53 {
-            if let original { drawing = original }
-            original = nil; draft = nil; anchor = nil; selected = nil; needsDisplay = true
+        if let key = event.charactersIgnoringModifiers?.lowercased(),
+           let match = Tool.allCases.first(where: { $0.shortcut == key }) {
+            tool = match
+            return
+        }
+        if let selected, (123...126).contains(event.keyCode) {
+            let step: CGFloat = event.modifierFlags.contains(.shift) ? 10 : 1
+            var next = drawing
+            next.marks[selected].translate(dx: event.keyCode == 123 ? -step : event.keyCode == 124 ? step : 0,
+                                           dy: event.keyCode == 126 ? -step : event.keyCode == 125 ? step : 0)
+            commit(next)
             return
         }
         super.keyDown(with: event)
     }
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        guard event.modifierFlags.contains(.command) else { return super.performKeyEquivalent(with: event) }
+        guard event.modifierFlags.contains(.command), event.modifierFlags.intersection([.control, .option]).isEmpty,
+              anchor == nil else { return super.performKeyEquivalent(with: event) }
         switch event.charactersIgnoringModifiers?.lowercased() {
         case "z": event.modifierFlags.contains(.shift) ? redoEdit() : undoEdit()
         case "d": editSelected("Duplicate")
         case "c": command?("copy")
         case "s": command?("save")
+        case "+", "=": zoomCommand?(.closer)
+        case "-": zoomCommand?(.farther)
+        case "0": zoomCommand?(.fit)
+        case "1": zoomCommand?(.actual)
         default: return super.performKeyEquivalent(with: event)
         }
         return true
@@ -122,19 +182,20 @@ final class Canvas: NSView {
             selected = drawing.marks.lastIndex(where: { $0.box.insetBy(dx: -7 / zoom, dy: -7 / zoom).contains(p) })
             if let index = selected {
                 let mark = drawing.marks[index]
-                resizing = mark.tool != .text && mark.tool != .step && hypot(p.x - mark.box.maxX, p.y - mark.box.maxY) <= 10 / zoom
+                resizing = mark.canResize && hypot(p.x - mark.box.maxX, p.y - mark.box.maxY) <= 10 / zoom
                 original = drawing
                 if event.clickCount == 2 && mark.tool == .text {
-                    original = nil
+                    original = nil; anchor = nil
                     if let text = askText(mark.text) {
                         var s = drawing; s.marks[index].text = text; commit(s)
                     }
                 }
             }
+            changed?()
             needsDisplay = true
             return
         }
-        var m = Mark(tool: tool, points: [p, p], color: rgb, width: weight)
+        var m = Mark(tool: tool, points: [p, p], color: rgb(color), width: weight)
         if tool == .text {
             guard let text = askText("") else { anchor = nil; return }
             m.text = text
@@ -198,13 +259,24 @@ final class Canvas: NSView {
             NSColor.black.withAlphaComponent(0.42).setFill(); path.fill()
             NSColor.white.setStroke(); let edge = NSBezierPath(rect: rect); edge.lineWidth = 1 / zoom; edge.stroke()
         }
-        if let selected, drawing.marks.indices.contains(selected) {
-            let box = drawing.marks[selected].box
-            NSColor.controlAccentColor.set()
-            let border = NSBezierPath(rect: box.insetBy(dx: -2/zoom, dy: -2/zoom))
+        if let mark = selectedMark {
+            let box = mark.box
+            let border = NSBezierPath(rect: box.insetBy(dx: -3/zoom, dy: -3/zoom))
+            NSColor.black.withAlphaComponent(0.65).setStroke()
+            border.lineWidth = 3 / zoom
+            border.stroke()
+            NSColor.white.setStroke()
             border.lineWidth = 1.5 / zoom
             border.stroke()
-            CGRect(x: box.maxX - 4/zoom, y: box.maxY - 4/zoom, width: 8/zoom, height: 8/zoom).fill()
+            if mark.canResize {
+                let handle = NSBezierPath(ovalIn: CGRect(x: box.maxX - 4/zoom, y: box.maxY - 4/zoom,
+                                                         width: 9/zoom, height: 9/zoom))
+                NSColor.white.setFill()
+                handle.fill()
+                NSColor.black.withAlphaComponent(0.8).setStroke()
+                handle.lineWidth = 1.5 / zoom
+                handle.stroke()
+            }
         }
         c.restoreGState()
     }

@@ -2,11 +2,14 @@ import AppKit
 import UniformTypeIdentifiers
 
 extension NSColor {
-    static let captureAccent = NSColor(name: nil) { appearance in
-        if appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua {
-            return NSColor(srgbRed: 0.39, green: 0.90, blue: 0.80, alpha: 1)
-        }
-        return NSColor(srgbRed: 0.0, green: 0.38, blue: 0.34, alpha: 1)
+    // Resolve against the control's own material, including a dark floating HUD.
+    static let captureAction = NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? .white : .black
+    }
+    static let captureAccentInk = NSColor(name: nil) { appearance in
+        appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(srgbRed: 1, green: 160/255, blue: 208/255, alpha: 1)
+            : NSColor(srgbRed: 174/255, green: 17/255, blue: 97/255, alpha: 1)
     }
 }
 
@@ -19,14 +22,59 @@ extension NSView {
     }
 
     func embed(_ child: NSView, _ inset: CGFloat = 0) {
-        child.translatesAutoresizingMaskIntoConstraints = false
         addSubview(child)
+        pinEdges(of: child, inset: inset)
+    }
+
+    fileprivate func pinEdges(of child: NSView, inset: CGFloat = 0) {
+        child.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([
             child.leadingAnchor.constraint(equalTo: leadingAnchor, constant: inset),
             child.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -inset),
             child.topAnchor.constraint(equalTo: topAnchor, constant: inset),
             child.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -inset)
         ])
+    }
+}
+
+/// Put related controls in a single material. The image and its overlays stay outside it.
+@MainActor enum ControlSurface {
+    static func group(_ content: NSView, radius: CGFloat = 20, floating: Bool = false) -> NSView {
+        #if compiler(>=6.2)
+        if #available(macOS 26.0, *) {
+            let glass = NSGlassEffectView()
+            glass.style = .regular
+            glass.cornerRadius = radius
+            glass.contentView = content
+            glass.pinEdges(of: content)
+            return glass
+        }
+        #endif
+        guard floating else { return content }
+        let hud = NSVisualEffectView()
+        hud.material = .hudWindow
+        hud.state = .active
+        hud.appearance = NSAppearance(named: .darkAqua)
+        hud.wantsLayer = true
+        hud.layer?.cornerRadius = radius
+        hud.layer?.masksToBounds = true
+        hud.layer?.borderWidth = 1
+        hud.layer?.borderColor = NSColor.white.withAlphaComponent(0.18).cgColor
+        hud.embed(content)
+        return hud
+    }
+
+    static func toolbar(_ content: NSView) -> NSView {
+        #if compiler(>=6.2)
+        if #available(macOS 26.0, *) {
+            let container = NSGlassEffectContainerView()
+            container.spacing = 0
+            container.contentView = content
+            container.pinEdges(of: content)
+            return container
+        }
+        #endif
+        return content
     }
 }
 
@@ -80,7 +128,7 @@ func icon(_ name: String, _ label: String, _ size: CGFloat = 15) -> NSImage? {
     for child in views { child.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true }
 }
 
-final class ActionButton: NSButton {
+class ActionButton: NSButton {
     var invoke: () -> Void
     init(_ title: String, _ symbol: String? = nil, hint: String? = nil, action: @escaping () -> Void) {
         self.invoke = action
@@ -99,8 +147,15 @@ final class ActionButton: NSButton {
     }
     required init?(coder: NSCoder) { fatalError() }
     @objc private func run() { invoke() }
+    @discardableResult func glass() -> Self {
+        #if compiler(>=6.2)
+        if #available(macOS 26.0, *) { bezelStyle = .glass }
+        #endif
+        return self
+    }
     @discardableResult func primary() -> Self {
-        bezelColor = .captureAccent
+        glass()
+        bezelColor = .captureAction
         keyEquivalent = "\r"
         return self
     }

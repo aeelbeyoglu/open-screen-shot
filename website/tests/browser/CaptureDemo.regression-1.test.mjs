@@ -1,6 +1,4 @@
 // Regression: ISSUE-001 — keyboard copy after a denied clipboard write
-// Found by /qa on 2026-12-18
-// Report: .gstack/qa-reports/run-20261218T085336Z/qa-report-open-screen-shot-2026-12-18.md
 // Run this expression in an isolated homepage preview with the Text demo open.
 (async () => {
   const button = Array.from(document.querySelectorAll("button"))
