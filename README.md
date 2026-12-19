@@ -1,15 +1,17 @@
-<h1 align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/cover-dark.webp">
-    <img src="docs/images/cover-light.webp" width="100%" alt="Open Screen Shot — selecting part of a mountain landscape on macOS">
-  </picture>
-</h1>
+# Open Screen Shot · Mac screenshot tool and screen recorder
 
-**Open Screen Shot** is a native macOS menu bar app for screenshots and screen recordings. Capture a window, mark up a detail and paste it where you need it. Editing, text recognition and history run on your Mac. The app has no account, upload service or usage analytics.
+Open Screen Shot lives in the macOS menu bar. Capture an area or window, annotate the screenshot and paste it into a message. You can also copy text from images with OCR, pin a reference above other windows, or record and trim an MP4 video.
+
+The native Swift and AppKit app works offline. Captures, editing and text recognition stay on your Mac. No account or cloud upload is required.
 
 [**Download for Mac**](https://github.com/aeelbeyoglu/open-screen-shot/releases/download/v0.1.2/Open-Screen-Shot-0.1.2-arm64.dmg) · [Try the demo](https://open-screen-shot.com/) · [Release notes and checksum](https://github.com/aeelbeyoglu/open-screen-shot/releases/tag/v0.1.2)
 
-## Install
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/cover-dark.webp">
+  <img src="docs/images/cover-light.webp" width="100%" alt="Open Screen Shot selecting a region of the Mac screen with a crosshair">
+</picture>
+
+## Install on macOS
 
 The **0.1.2 beta** requires **Apple silicon and macOS 15 or later**. The app and disk image are signed with Developer ID and separately notarized by Apple.
 
@@ -30,7 +32,7 @@ shasum -a 256 -c Open-Screen-Shot-0.1.2-arm64.dmg.sha256
 
 </details>
 
-## Capture and edit
+## Screenshot annotation, text recognition and screen recording
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/annotate-dark.webp">
@@ -42,17 +44,17 @@ shasum -a 256 -c Open-Screen-Shot-0.1.2-arm64.dmg.sha256
 | Take a screenshot | Choose **Capture Area** to freeze the screen. Drag the crosshair and release to capture. The size next to the cursor is in points. Use **Capture Previous Area** to take a fresh shot of the same region. |
 | Capture a window or display | Choose **Capture Window** and click a window, or use **Capture Fullscreen** for the display under the pointer. |
 | Adjust a selection | Choose **All-In-One**. Drag inside the selection to move it or drag a corner to resize it. Choose Image, Text or Video and press Return. |
-| Annotate | Click a preview. Draw arrows, highlights, text and numbered steps. Use an opaque cover for sensitive details, then copy or export the flattened image. |
-| Extract text or a QR code | Choose **Capture Text (OCR)** or the text button on an image. Review or correct the result before copying. QR payloads appear as text. |
+| Annotate a screenshot | Click a preview. Draw arrows, highlights, text and numbered steps. Use an opaque cover for sensitive details, then copy or export the flattened image. |
+| Copy text from an image | Choose **Capture Text (OCR)** or the text button on an image. Review or correct the result before copying. QR codes appear as plain text. |
 | Pin an image | Choose **Pin to the Screen…** or pin a preview. Locked pins pass clicks through to windows beneath them. Choose **Unlock All Pins** to interact with them again. |
 | Reuse a capture | Open **Capture History** to filter, edit, save, pin or remove recent items. Removing a history entry leaves independent exports intact. |
-| Record and trim | Choose **Record Screen**, select a source, check the audio and pointer options, then start. Pause or stop from the controls or menu. Set in and out points in the player to export a trimmed MP4. Dragging the original exports the full recording. |
+| Record your screen | Choose **Record Screen**, select an area, window or display, and choose whether to include microphone or computer audio. Pause or stop from the controls or menu. Set in and out points in the player to export a trimmed MP4. Dragging the original exports the full recording. |
 
 Hover over the lower-left preview for quick actions. **Save** writes a PNG to your configured export folder or the Desktop. **Option-click Save** to choose the destination and format. Copying, saving or dragging an ordinary screenshot to another app closes the preview. Hold **Option** when dropping to keep it open. Choose **Restore Last Preview** in the menu to bring it back.
 
 Hold **Option** in the menu to open or pin an image from the clipboard. **Capture Options** includes private capture and display selection. **Self-Timer** delays a fullscreen shot by 3, 5 or 10 seconds.
 
-## Keyboard shortcuts
+## Mac capture shortcuts
 
 Hold **Control + Shift** and press a number. Settings offers two alternate shortcut groups and an Off option. If any key in a new group is already in use, Open Screen Shot cancels the change and keeps the menu available.
 
@@ -104,7 +106,7 @@ swift test
 codesign --verify --deep --strict "dist/Open Screen Shot.app"
 ```
 
-The [product requirements](PRD.md) describe release goals and proposed features. The [acceptance plan](ACCEPTANCE.md) covers manual testing. Use disposable content for bug reports and include the macOS version, display scaling and steps to reproduce. Keep personal captures and private project files out of reports.
+For [bug reports](https://github.com/aeelbeyoglu/open-screen-shot/issues), include your macOS version, display scaling and steps to reproduce with sample content. Keep personal captures and private project files out of reports.
 
 For release builds, see [Signing and notarization](docs/RELEASING.md). The [Next.js website](website/README.md) builds separately.
 
