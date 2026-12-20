@@ -5,12 +5,13 @@ import UniformTypeIdentifiers
     let panel = makeWindow("Annotate", width: 990, height: 818)
     let canvas: Canvas
     let capture: Capture?
-    let scroll = NSScrollView()
+    let scroll = EditorScrollView()
     let palette = InkPalette()
     let colors = NSPopover()
     let tint = EditorButton("", hint: "Color")
     let weight = EditorButton("", hint: "Thickness")
     let options = EditorButton("", hint: "Style")
+    private let inkLock = EditorButton("", "lock.fill", hint: "Unlock canvas")
     let intensity = NSSlider(value: 14, minValue: 2, maxValue: 48, target: nil, action: nil)
     private let header = EditorBar()
     private let footer = EditorBar()
@@ -130,9 +131,14 @@ import UniformTypeIdentifiers
         save.invoke = { [weak self] in self?.finish("save") }
         done.invoke = { [weak self] in self?.finish("done") }
         done.face = .primary
+        inkLock.invoke = { [weak self] in
+            self?.scroll.inkLocked.toggle()
+            self?.refresh()
+            self?.focusCanvas()
+        }
         configureStyles()
         cropBar.bind(canvas, resize: { [weak self] in self?.resize() })
-        for v in [crop, add, background, strip, tint, weight, options, intensity, save, done, cropBar] as [NSView] {
+        for v in [crop, add, background, strip, tint, weight, inkLock, options, intensity, save, done, cropBar] as [NSView] {
             header.addSubview(v)
         }
         header.arrange = { [weak self] in self?.layoutHeader($0) }
@@ -152,9 +158,12 @@ import UniformTypeIdentifiers
         strip.frame = CGRect(x: background.frame.maxX + gap * 2, y: 14, width: 12 * tile, height: 24)
         strip.needsLayout = true
         var x = strip.frame.maxX + gap * 2 - 1
-        for view in [tint, weight, options, intensity] as [NSView] where !view.isHidden {
+        let inkWidth = min(40, floor((w - 151 - x) / 4) - gap)
+        for view in [tint, weight, inkLock, options, intensity] as [NSView] where !view.isHidden {
             let width: CGFloat
-            if view === intensity {
+            if !inkLock.isHidden {
+                width = inkWidth
+            } else if view === intensity {
                 width = small ? 80 : 102
             } else if view === weight && !weight.title.isEmpty {
                 width = small ? 52 : 56
@@ -233,6 +242,14 @@ import UniformTypeIdentifiers
         redo.isHidden = undo.isHidden
         selection.isHidden = cropping || canvas.selected == nil
         if cropping { cropBar.refresh() }
+        inkLock.isHidden = !canvas.tool.freehand
+        if !inkLock.isHidden {
+            let title = scroll.inkLocked ? "Unlock canvas" : "Lock canvas"
+            inkLock.image = icon(scroll.inkLocked ? "lock.fill" : "lock.open.fill", title)
+            inkLock.toolTip = title
+            inkLock.setAccessibilityLabel(title)
+            inkLock.setAccessibilityHelp("Prevent scrolling while drawing. Hold Space to pan.")
+        }
         for (tool, button) in tools { button.state = canvas.tool.group == tool ? .on : .off }
         updateStyle()
         header.needsLayout = true
@@ -372,6 +389,8 @@ import UniformTypeIdentifiers
     func windowDidResize(_ notification: Notification) {
         if fitsWindow { zoom(.fit) }
     }
+
+    func windowDidResignKey(_ notification: Notification) { canvas.endPan() }
 
     private func resize() {
         focusCanvas()

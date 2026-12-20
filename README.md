@@ -76,6 +76,7 @@ Click the canvas to focus it. Hover over a tool for its shortcut. The controls b
 |---|---|
 | Draw shapes | **R** Rectangle, **F** Filled Rectangle, **E** Ellipse, **L** Line, **A** Arrow. Hold **Shift** for squares, circles and 45° angles. |
 | Draw and label | **D** Pen, **M** Highlighter, **G** rectangular highlight, **C** Step, **T** Text. Use **Shift + Return** for a new line. |
+| Pan a zoomed image | Hold **Space** and drag. The lock next to Pen and Highlighter blocks accidental scrolling while drawing. Click it to allow scrolling. |
 | Direct attention | **H** Spotlight. Choose a rectangle or ellipse, then adjust the surrounding shade. |
 | Hide details | **X** Cover paints opaque black. **P** Pixelate and **U** Blur are visual effects. Use Cover for sensitive details. |
 | Add an image | Choose **Add screenshot** to capture another area, press **I** to pick a file, drag an image onto the canvas or use **⌘V**. |

@@ -1,5 +1,14 @@
 import AppKit
 
+final class EditorScrollView: NSScrollView {
+    var inkLocked = true
+
+    override func scrollWheel(with event: NSEvent) {
+        if inkLocked, let canvas = documentView as? Canvas, canvas.tool.freehand { return }
+        super.scrollWheel(with: event)
+    }
+}
+
 final class CenteredClip: NSClipView {
     override func constrainBoundsRect(_ proposed: NSRect) -> NSRect {
         var rect = super.constrainBoundsRect(proposed)
@@ -69,6 +78,8 @@ final class Canvas: NSView, NSTextViewDelegate {
     private var original: Drawing?
     private var anchor: CGPoint?
     private var lastPointer: CGPoint?
+    private var spaceHeld = false
+    private var pan: (pointer: CGPoint, origin: CGPoint)?
     private var handle: Int?
     private typealias Snapshot = (drawing: Drawing, nextCounter: Int, alphabetic: Bool)
     private var snapshot: Snapshot {
@@ -118,7 +129,29 @@ final class Canvas: NSView, NSTextViewDelegate {
     required init?(coder: NSCoder) { fatalError() }
 
     override func resetCursorRects() {
+        if spaceHeld || pan != nil {
+            addCursorRect(visibleRect, cursor: pan == nil ? .openHand : .closedHand)
+            return
+        }
         addCursorRect(visibleRect, cursor: tool == .move ? .arrow : tool == .text ? .iBeam : .crosshair)
+    }
+
+    func endPan() {
+        guard spaceHeld || pan != nil else { return }
+        pan = nil
+        spaceHeld = false
+        window?.invalidateCursorRects(for: self)
+    }
+
+    override func resignFirstResponder() -> Bool {
+        endPan()
+        return super.resignFirstResponder()
+    }
+
+    override func keyUp(with event: NSEvent) {
+        guard event.keyCode == 49 else { return super.keyUp(with: event) }
+        spaceHeld = false
+        window?.invalidateCursorRects(for: self)
     }
 
     func updateZoom(_ value: CGFloat) {
@@ -253,6 +286,7 @@ final class Canvas: NSView, NSTextViewDelegate {
     }
 
     private func resetGesture() {
+        endPan()
         if let original { drawing = original }
         if let cropAnchor { cropRect = cropAnchor }
         cropAnchor = nil
@@ -266,6 +300,17 @@ final class Canvas: NSView, NSTextViewDelegate {
     }
 
     override func keyDown(with event: NSEvent) {
+        if event.keyCode == 49, anchor == nil,
+            event.modifierFlags.intersection([.command, .control, .option]).isEmpty {
+            spaceHeld = true
+            window?.invalidateCursorRects(for: self)
+            return
+        }
+        if event.keyCode == 53, let pan {
+            scroll(pan.origin)
+            endPan()
+            return
+        }
         if event.keyCode == 53 {
             if isCropping && anchor == nil {
                 endCrop(apply: false)
@@ -530,6 +575,11 @@ final class Canvas: NSView, NSTextViewDelegate {
     override func mouseDown(with event: NSEvent) {
         endTyping()
         window?.makeFirstResponder(self)
+        if spaceHeld, let clip = enclosingScrollView?.contentView {
+            pan = (event.locationInWindow, clip.bounds.origin)
+            window?.invalidateCursorRects(for: self)
+            return
+        }
         let p = point(event.locationInWindow)
         anchor = p
         lastPointer = p
@@ -583,6 +633,12 @@ final class Canvas: NSView, NSTextViewDelegate {
     }
 
     private func updateGesture(with event: NSEvent) {
+        if let pan {
+            // Use window coordinates because the canvas itself moves during a hand drag.
+            let p = event.locationInWindow
+            scroll(CGPoint(x: pan.origin.x + pan.pointer.x - p.x, y: pan.origin.y + p.y - pan.pointer.y))
+            return
+        }
         guard let anchor else { return }
         let p = point(event.locationInWindow)
         // Coalesced drags can stop short of the release. Preserve the preview when
@@ -639,6 +695,11 @@ final class Canvas: NSView, NSTextViewDelegate {
 
     override func mouseUp(with event: NSEvent) {
         updateGesture(with: event)
+        if pan != nil {
+            pan = nil
+            window?.invalidateCursorRects(for: self)
+            return
+        }
         defer {
             draft = nil
             anchor = nil
