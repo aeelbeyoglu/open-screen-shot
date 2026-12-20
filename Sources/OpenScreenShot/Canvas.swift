@@ -695,7 +695,9 @@ final class Canvas: NSView, NSTextViewDelegate {
                 x: next.crop.minX + rect.minY - area.minY, y: next.crop.minY + area.maxX - rect.maxX,
                 width: rect.height, height: rect.width)
             if cropRatio > 0 { cropRatio = 1 / cropRatio }
-            if let size = cropOutput { cropOutput = CGSize(width: size.height, height: size.width) }
+            if !next.hasFixedFrame, let size = cropOutput {
+                cropOutput = CGSize(width: size.height, height: size.width)
+            }
         }
         changed?()
         needsDisplay = true

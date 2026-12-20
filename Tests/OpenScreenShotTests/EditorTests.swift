@@ -9,7 +9,7 @@ import Testing
     return try #require(bitmap.makeImage())
 }
 
-@MainActor private func controls<T: NSView>(_ type: T.Type, in view: NSView) -> [T] {
+@MainActor func controls<T: NSView>(_ type: T.Type, in view: NSView) -> [T] {
     if view.isHidden { return [] }
     if let match = view as? T { return [match] }
     return view.subviews.flatMap { controls(type, in: $0) }

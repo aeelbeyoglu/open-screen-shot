@@ -270,7 +270,9 @@ import UniformTypeIdentifiers
     private func changeBackground(_ value: Backdrop?) {
         var state = canvas.drawing
         state.background = value
-        state.output = state.bounds.size
+        if state.bounds.size != canvas.drawing.bounds.size {
+            state.output = state.bounds.size
+        }
         do {
             try state.validate(canvas.source)
             canvas.commit(state)

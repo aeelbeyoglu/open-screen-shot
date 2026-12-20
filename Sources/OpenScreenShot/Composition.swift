@@ -153,6 +153,7 @@ struct Drawing: Codable, Equatable {
     var background: Backdrop?
     var orientation: CGAffineTransform?
     var hasCover: Bool { marks.contains { $0.tool == .cover } }
+    var hasFixedFrame: Bool { (background?.ratio ?? 0) > 0 }
     var needsComposite: Bool { background != nil || marks.contains { $0.tool == .pixelate || $0.tool == .blur } }
 
     // Canvas coordinates are in source pixels, including the space around the cropped image.
@@ -165,6 +166,7 @@ struct Drawing: Codable, Equatable {
         crop = CGRect(origin: .zero, size: output)
     }
     mutating func reorient(_ image: CGImage, flip: Bool) {
+        let nativeSize = output == bounds.size
         let current = orientation ?? .identity
         let size = CGRect(x: 0, y: 0, width: image.width, height: image.height).applying(current).size
         let t =
@@ -190,7 +192,12 @@ struct Drawing: Codable, Equatable {
                 marks[i].points[0] = CGPoint(x: center.x - box.width / 2, y: center.y - box.height / 2)
             }
         }
-        if !flip { output = CGSize(width: output.height, height: output.width) }
+        // A fixed background stays in its chosen orientation as the image turns.
+        if nativeSize {
+            output = bounds.size
+        } else if !flip && !hasFixedFrame {
+            output = CGSize(width: output.height, height: output.width)
+        }
     }
 
     func validate(_ image: CGImage) throws {
