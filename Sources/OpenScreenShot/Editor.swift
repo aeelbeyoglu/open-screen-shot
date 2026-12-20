@@ -37,6 +37,7 @@ import UniformTypeIdentifiers
     private let snapHelp = label("Hold Command ⌘ to disable snapping.", size: 11, color: .secondaryLabelColor)
     private let selection = EditorButton("", "ellipsis", hint: "Selected mark actions")
     private var lastBounds = CGRect.zero
+    private var inspectorBeforeCrop: NSControl.StateValue?
     private var fitsWindow = true
     private var closed = false
     var onCommit: ((CGImage, String) -> Bool)?
@@ -253,7 +254,13 @@ import UniformTypeIdentifiers
         for (tool, button) in tools { button.state = canvas.tool.group == tool ? .on : .off }
         updateStyle()
         header.needsLayout = true
-        let hideInspector = cropping || background.state != .on
+        if cropping && inspectorBeforeCrop == nil {
+            inspectorBeforeCrop = background.state
+        } else if !cropping, let previous = inspectorBeforeCrop {
+            background.state = previous
+            inspectorBeforeCrop = nil
+        }
+        let hideInspector = background.state != .on
         if side.isHidden != hideInspector {
             side.isHidden = hideInspector
             panel.contentView?.layoutSubtreeIfNeeded()
@@ -285,14 +292,8 @@ import UniformTypeIdentifiers
         refresh()
     }
     private func changeBackground(_ value: Backdrop?) {
-        var state = canvas.drawing
-        state.background = value
-        if state.bounds.size != canvas.drawing.bounds.size {
-            state.output = state.bounds.size
-        }
         do {
-            try state.validate(canvas.source)
-            canvas.commit(state)
+            try canvas.setBackground(value)
         } catch {
             side.display(canvas.drawing.background)
             report(error)

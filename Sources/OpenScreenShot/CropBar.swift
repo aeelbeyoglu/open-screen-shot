@@ -7,6 +7,7 @@ final class CropBar: NSView {
     private let width = NSTextField()
     private let height = NSTextField()
     private let swap = EditorButton("", "arrow.left.arrow.right", hint: "Swap width and height")
+    private let background = EditorButton("", "photo", hint: "Crop background (B)")
     private let rotate = EditorButton("", "rotate.left.fill", hint: "Rotate left")
     private let flip = EditorButton(
         "", "arrow.left.and.right.righttriangle.left.righttriangle.right.fill", hint: "Flip horizontally")
@@ -17,7 +18,7 @@ final class CropBar: NSView {
 
     func bind(_ canvas: Canvas, resize: @escaping () -> Void) {
         self.canvas = canvas
-        for view in [ratio, width, height, swap, rotate, flip, caption, output, cancel, apply] as [NSView] {
+        for view in [ratio, width, height, swap, background, rotate, flip, caption, output, cancel, apply] as [NSView] {
             addSubview(view)
         }
         for field in [width, height] {
@@ -29,6 +30,7 @@ final class CropBar: NSView {
         }
         ratio.dropdown = true
         ratio.invoke = { [weak self] in self?.presets() }
+        background.invoke = { [weak canvas] in canvas?.command?("background") }
         swap.invoke = { [weak canvas] in
             guard let canvas else { return }
             if canvas.cropRatio > 0 { canvas.cropRatio = 1 / canvas.cropRatio }
@@ -91,11 +93,12 @@ final class CropBar: NSView {
         width.frame = CGRect(x: 110, y: 14, width: 55, height: 24)
         swap.frame = CGRect(x: 169, y: 13, width: 30, height: 26)
         height.frame = CGRect(x: 203, y: 14, width: 55, height: 24)
-        rotate.frame = CGRect(x: 275, y: 13, width: 36, height: 26)
-        flip.frame = CGRect(x: 317, y: 13, width: 36, height: 26)
-        caption.isHidden = w < 755
-        caption.frame = CGRect(x: 375, y: 18, width: 70, height: 17)
-        output.frame = CGRect(x: caption.isHidden ? 365 : 450, y: 13, width: 136, height: 26)
+        background.frame = CGRect(x: 269, y: 13, width: 36, height: 26)
+        rotate.frame = CGRect(x: 316, y: 13, width: 36, height: 26)
+        flip.frame = CGRect(x: 358, y: 13, width: 36, height: 26)
+        caption.isHidden = w < 765
+        caption.frame = CGRect(x: 416, y: 18, width: 70, height: 17)
+        output.frame = CGRect(x: caption.isHidden ? 405 : 491, y: 13, width: 136, height: 26)
         cancel.frame = CGRect(x: w - 126, y: 13, width: 62, height: 26)
         apply.frame = CGRect(x: w - 54, y: 13, width: 54, height: 26)
     }

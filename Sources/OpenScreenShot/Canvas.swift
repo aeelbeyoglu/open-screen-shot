@@ -327,16 +327,16 @@ final class Canvas: NSView, NSTextViewDelegate {
             if isCropping { endCrop(apply: true) } else { command?("copy") }
             return
         }
+        if event.charactersIgnoringModifiers?.lowercased() == "b" {
+            command?("background")
+            return
+        }
         if isCropping { return }
         if event.keyCode == 51 || event.keyCode == 117 {
             editSelected("Delete")
             return
         }
         if let key = event.charactersIgnoringModifiers?.lowercased() {
-            if key == "b" {
-                command?("background")
-                return
-            }
             if key == "i" {
                 command?("insert")
                 return
@@ -727,6 +727,22 @@ final class Canvas: NSView, NSTextViewDelegate {
         var next = drawing
         next.crop = cropRect
         return next.bounds.size
+    }
+
+    func setBackground(_ value: Backdrop?) throws {
+        var next = drawing
+        next.background = value
+        if cropOutput == nil && next.bounds.size != drawing.bounds.size {
+            next.output = next.bounds.size
+        }
+        try next.validate(source)
+        if isCropping {
+            drawing = next
+            changed?()
+            needsDisplay = true
+        } else {
+            commit(next)
+        }
     }
 
     func resize(to size: CGSize) throws {

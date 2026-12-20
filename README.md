@@ -82,7 +82,7 @@ Click the canvas to focus it. Hover over a tool for its shortcut. The controls b
 | Add an image | Choose **Add screenshot** to capture another area, press **I** to pick a file, drag an image onto the canvas or use **⌘V**. |
 | Add a background | Press **B** for gradients, a wallpaper, a blurred background, a solid color or transparency. Adjust padding, inset, shadow, corners, aspect ratio and alignment. |
 | Adjust a mark | **V** Select. Drag a handle to resize a shape or bend a curved arrow. Double-click text to edit it. Arrow keys move a mark by 1 pixel, or 10 with **Shift**. |
-| Crop or rotate | **K** opens Crop & Resize. Drag a handle, enter dimensions or choose a ratio. **Return** applies the change and **Escape** cancels. |
+| Crop or rotate | **K** opens Crop & Resize. Drag a handle, enter dimensions or choose a ratio. Press **B** to adjust the background while cropping. **Return** applies the changes together and **Escape** cancels them. |
 | Edit | **⌘D** Duplicate, **Delete** Remove, **⌘Z** Undo, **⇧⌘Z** Redo. Right-click a mark to change the stacking order. |
 | Zoom and resize | **⌘−** Zoom out, **⌘+** Zoom in, **⌘0** Fit, **⌘1** Actual size. **⌘R** changes the export dimensions. |
 | Finish | **⌘C** or **Return** copies the image. **⌘S** saves a flattened file. **⇧⌘S** saves an editable project. **Done** returns to the preview. |
