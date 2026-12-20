@@ -22,25 +22,15 @@ codesign --verify --deep --strict "$app"
 xcrun stapler validate "$app"
 spctl --assess --type execute --verbose=2 "$app"
 
-# Keep upload archives, receipts and the running development build off the volume.
+# Set Finder's layout on the volume before signing the compressed disk image.
 mkdir -p .build dist
 work="$(mktemp -d "$PWD/.build/dmg.XXXXXXXX")"
-payload="$work/volume"
 image="$work/$name"
-mkdir "$payload"
-ditto "$app" "$payload/Open Screen Shot.app"
-ln -s /Applications "$payload/Applications"
-cp "$app/Contents/Resources/OpenScreenShot.icns" "$payload/.VolumeIcon.icns"
-xcrun SetFile -a C "$payload"
-if diskutil image create from --help >/dev/null 2>&1; then
-    diskutil image create from --format UDZO --volumeName "Open Screen Shot" "$payload" "$image"
-else
-    hdiutil create -format UDZO -fs HFS+ -volname "Open Screen Shot" -srcfolder "$payload" "$image"
-fi
+uv run --locked --script scripts/dmg-layout.py "$app" "$image"
 
 codesign --sign "$DEVELOPER_ID_APPLICATION" --timestamp --identifier "$bundle.dmg" "$image"
 scripts/notarize.sh "$image"
-scripts/verify-dmg.sh "$image"
+scripts/verify-dmg.sh "$image" --check-layout
 mv "$image" "dist/$name"
 (cd dist && shasum -a 256 "$name" > "$name.sha256")
 echo "Ready to distribute dist/$name and dist/$name.sha256"

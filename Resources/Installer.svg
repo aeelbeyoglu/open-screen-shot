@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1120" height="700" viewBox="0 0 560 350">
+  <title>First light on the lake</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#adcef8"/>
+      <stop offset=".48" stop-color="#f2e1ef"/>
+      <stop offset=".8" stop-color="#ffdbc0"/>
+      <stop offset="1" stop-color="#fff1bc"/>
+    </linearGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#fff9c6"/>
+      <stop offset=".44" stop-color="#ffe6b8" stop-opacity=".78"/>
+      <stop offset="1" stop-color="#ffdfbd" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="peaks" x2="0" y2="1">
+      <stop stop-color="#899dda"/>
+      <stop offset="1" stop-color="#ead5de"/>
+    </linearGradient>
+    <linearGradient id="lake" x2="0" y2="1">
+      <stop stop-color="#ffe4c6"/>
+      <stop offset=".18" stop-color="#d4e6f4"/>
+      <stop offset=".63" stop-color="#c4e1fa"/>
+      <stop offset="1" stop-color="#a8ccf0"/>
+    </linearGradient>
+    <linearGradient id="ice" x2=".85" y2=".75">
+      <stop stop-color="#f8faff"/>
+      <stop offset=".44" stop-color="#fff5eb"/>
+      <stop offset="1" stop-color="#edf6ff"/>
+    </linearGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#b1cbf0"/>
+      <stop offset="1" stop-color="#93b3e1"/>
+    </linearGradient>
+    <radialGradient id="shade">
+      <stop stop-color="#43548d" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#43548d" stop-opacity="0"/>
+    </radialGradient>
+    <path id="pine" d="M0 0l-3 7 1.6-.5-3.2 6.6 2-.6-3.9 7.5 5.5-.7V23h2v-3.7l5.5.7-3.9-7.5 2 .6L1.4 6.5 3 7z"/>
+    <path id="spark" d="M0-4Q.4-.5 3.3 0 .4.5 0 4-.4.5-3.3 0-.4-.5 0-4" fill="#fff"/>
+    <!-- Local origin is the center of the live Finder icon. -->
+    <g id="shelf">
+      <path fill="#698dc6" opacity=".21" d="M-112 60l65-10 112-1 48 10-51 10H-69z"/>
+      <path fill="#6893d0" opacity=".28" d="M-90 56l48-6H74l21 8-35 7-110 2z"/>
+      <path fill="url(#edge)" d="M-95 47H95v5L59 66H-61L-95 55z"/>
+      <path fill="#85a2d7" d="M-95 47l34 11v8L-95 55z"/>
+      <path fill="#6a89c2" d="M59 58l36-11v5L59 66z"/>
+      <path fill="#b0cdf2" d="M-59 58h38l-6 8h-34zM35 58h24v8h-7z"/>
+      <path fill="url(#ice)" d="M-95 47l35-11H55l40 11-36 11H-61z"/>
+      <path fill="#fff" d="M-95 47l34 9.5H59L95 47 59 59H-61z"/>
+      <path fill="#d4e3fa" d="M-88 48l18-5 9 .6-10 4zM56 54l24-7-10-.4-11 4z"/>
+      <ellipse cx="0" cy="49" rx="70" ry="7" fill="url(#shade)"/>
+    </g>
+  </defs>
+
+  <!-- Alpine sunrise. Leave a clear valley between the two peaks for the arrow. -->
+  <path fill="url(#sky)" d="M0 0h560v209H0z"/>
+  <circle cx="280" cy="113" r="132" fill="url(#glow)"/>
+  <circle cx="280" cy="113" r="27" fill="#fffbcf"/>
+  <g fill="#fff9f5" opacity=".68">
+    <path d="M0 46l42-3 20-4 19 2 37-10 20 1 24-3-14 5-44 6-21 5-34 1-49 6z"/>
+    <path d="M103 53l29-6 22 1 28-5-17 5zM390 46l22-4h31l39-7 15 1 38-5-29 8-48 3-22 5z"/>
+    <path d="M202 114l32-2 12-2 31 3-28 1zM279 105l45-4 22 2-36 2z"/>
+  </g>
+  <g fill="none" stroke="#596eac" stroke-width="1.4" stroke-linecap="round">
+    <path d="M315 70q4-1 7 3 1-4 6-5M335 61q3 0 5 2 1-3 4-4M342 76q2.5 0 4 2 1-2.5 4-3"/>
+  </g>
+  <path fill="#e8bbc1" d="M0 116l99-32 25 11 32-13 16 9 22-8 31 28 16-5 38 22 32-21 12-1 41-34 38 28 76-16 82 40v94H0z"/>
+  <path fill="#ffe2c6" d="M172 91l22-8 31 28-28-16-6 1-3-4-27 16zM311 107l12-1 41-34-30 39-3-4-31 13z"/>
+  <path fill="url(#peaks)" d="M0 93l40-26 15 8 33-31 17 18 8-1 31 29 13 2 47 28 30 6 35 17 43-10 41-30 18 2 33-36 12 5 31-31 15-10 24 28 10-2 29 25 35-23v166H0z"/>
+  <path fill="#f3d6d5" d="M88 44l17 18 8-1 31 29 13 2 47 28-76-21-16-16-8-3-9-18-7-4zM326 135l78-66-12 26-20 20 48-30 42-52-8 30 3 4-22 15-29 36 5-17-23 18-17 1z"/>
+  <path fill="#fff2e2" d="M0 93l40-26 15 8 33-31 17 18 8-1 31 29-29-19 4 8-14-10-1 6-15-22-6 17-4-3-30 30 10-18-7 3-12-10zM353 103l18 2 33-36 12 5 31-31 15-10 24 28 10-2 29 25-28-16 2 9-21-15 4 13-21-32-11 17-5-2-20 24 2-8-14 13-9-11-7 17-7-1-15 18z"/>
+  <path fill="#8296ce" opacity=".56" d="M0 109l35-23-9 16 35-19-24 25L0 126zM51 113l33-41-4 14-11 10 7-2-3 11 30 18zM463 59l22 24-4-1 15 14-28-13zM515 103l45-42v47l-31 12 14-26z"/>
+  <path fill="#afacd9" d="M0 103l34 18 47-7 24 12 84 3 50 9 22 2 18 6 37-6 33-2 23-6 69-16 59-24 32 9 28-9v117H0z"/>
+  <path fill="#e5daeb" d="M0 143l29 9 87-7 66 6 18-9 49 5 31 3 51-6 64 5 30-8 54 6 81-17v83H0z"/>
+  <path fill="#839ed0" d="M0 122l43 28 66 16 57 12 36 11 12 6 24 5H0zM320 200l28-6 37-19 68-16 55-17 52-30v88z"/>
+  <g fill="#6085b7">
+    <path d="M0 142l50 24 7 1 33 14 45 11 30 12H0zM401 204l35-13 21-3 31-14 29-6 43-25v62z"/>
+    <use xlink:href="#pine" transform="translate(6 110) scale(2.1)"/>
+    <use xlink:href="#pine" transform="translate(19 129) scale(1.35)"/>
+    <use xlink:href="#pine" transform="translate(31 142) scale(1.23)"/>
+    <use xlink:href="#pine" transform="translate(52 149) scale(1.17)"/>
+    <use xlink:href="#pine" transform="translate(538 132) scale(1.62)"/>
+    <use xlink:href="#pine" transform="translate(523 142) scale(1.25)"/>
+    <use xlink:href="#pine" transform="translate(510 153) scale(.86)"/>
+    <use xlink:href="#pine" transform="translate(550 110) scale(2.3)"/>
+  </g>
+
+  <!-- Reflections and ice. Keep the area under the shelves clear for Finder labels. -->
+  <path fill="url(#lake)" d="M0 200h560v150H0z"/>
+  <path fill="#729bd3" opacity=".35" d="M0 200h127l-38 7-32 1-17 7H0zM560 200H436l52 8 30 3 42 9z"/>
+  <path fill="#fff8d7" opacity=".75" d="M232 201h93l-54 4 35 1-12 2-34 1 10-3-34-1 24-2zM256 212h36l-3 1-41 1zM276 216h40l-35 2h-13zM260 222l34-1-10 2h-26z"/>
+  <path fill="#fff" opacity=".66" d="M18 211h62l-41 2zM490 207h49l-20 2zM4 224l44-1-14 2zM507 227l43 1h-48zM238 239h32l-9 2zM279 231h15l-3 1h-19zM260 277l40-1-9 2zM5 253h47l-16 1zM510 245h50v1zM76 301h37l-7 2zM402 311l54-1-13 2zM177 336l81-1-35 2z"/>
+  <use xlink:href="#shelf" x="152" y="175"/>
+  <use xlink:href="#shelf" x="408" y="175"/>
+  <use xlink:href="#spark" x="47" y="236"/>
+  <use xlink:href="#spark" x="301" y="222"/>
+  <use xlink:href="#spark" x="512" y="230"/>
+
+  <!-- A small photograph left on the ice. -->
+  <g transform="translate(42 285)">
+    <path fill="#709bd3" opacity=".45" d="M-26 3l22-9L27 4 7 14z"/>
+    <g transform="matrix(1 .22 -.65 .59 -6 -17)">
+      <path fill="#86a8d8" d="M0 0h31v33H0z"/>
+      <path fill="#fffaf3" d="M0-3h31v33H0z"/>
+      <path fill="#ffc8a3" d="M3 0h25v21H3z"/>
+      <circle cx="20" cy="7" r="4" fill="#fffce0"/>
+      <path fill="#778ac7" d="M3 18l9-11 9 10 4-4 3 3v5H3z"/>
+      <path fill="#fffaf3" d="M8 12l4-5 5 6-5-3z"/>
+    </g>
+  </g>
+  <g transform="translate(521 284)">
+    <path fill="#709bd3" opacity=".45" d="M-34 4l27-9 36 8L-4 13z"/>
+    <path fill="#7396ca" d="M-25 1l18-8L21-1v5L5 9l-30-4z"/>
+    <path fill="#eef7ff" d="M-25 1l18-8L21-1 5 5z"/>
+    <use xlink:href="#pine" fill="#5e86bb" transform="translate(6 -31) scale(1.38)"/>
+    <use xlink:href="#pine" fill="#416aa2" transform="translate(-5 -21) scale(.93)"/>
+    <path fill="#96b9df" d="M-19 1l5-5 6 2 3 4-8 1z"/>
+    <path fill="#d6e8ff" d="M-19 1l5-5 6 2-5 2z"/>
+  </g>
+  <use xlink:href="#spark" x="491" y="301"/>
+  <use xlink:href="#spark" x="167" y="307"/>
+
+  <!-- Drag direction is visible even when file extensions are hidden. -->
+  <path d="M258 175h44m-16-15q10 7 16 15-6 8-16 15" fill="none" stroke="#26355c" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.25"/>
+</svg>

@@ -4,7 +4,7 @@ Open Screen Shot lives in the macOS menu bar. Capture an area or window, annotat
 
 The native Swift and AppKit app works offline. Captures, editing and text recognition stay on your Mac. No account or cloud upload is required.
 
-[**Download for Mac**](https://github.com/aeelbeyoglu/open-screen-shot/releases/download/v0.1.3/Open-Screen-Shot-0.1.3-arm64.dmg) · [Try the demo](https://open-screen-shot.com/) · [Release notes and checksum](https://github.com/aeelbeyoglu/open-screen-shot/releases/tag/v0.1.3)
+[**Download for Mac**](https://github.com/aeelbeyoglu/open-screen-shot/releases/download/v0.1.4/Open-Screen-Shot-0.1.4-arm64.dmg) · [Try the demo](https://open-screen-shot.com/) · [Release notes and checksum](https://github.com/aeelbeyoglu/open-screen-shot/releases/tag/v0.1.4)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/cover-dark.webp">
@@ -13,7 +13,7 @@ The native Swift and AppKit app works offline. Captures, editing and text recogn
 
 ## Install on macOS
 
-The **0.1.3 beta** requires **Apple silicon and macOS 15 or later**. The app and disk image are signed with Developer ID and separately notarized by Apple.
+The **0.1.4 beta** requires **Apple silicon and macOS 15 or later**. The app and disk image are signed with Developer ID and separately notarized by Apple.
 
 1. Quit any earlier copy. Open the DMG, drag **Open Screen Shot** into **Applications** and eject the disk image.
 2. Open **Open Screen Shot** from Applications. Look for the two colorful corners in the menu bar.
@@ -27,7 +27,7 @@ You can also choose **Open…** to edit a PNG or JPEG without granting screen ac
 Download the DMG and its matching `.sha256` file from the same release. Run the following command in the directory containing both files.
 
 ```sh
-shasum -a 256 -c Open-Screen-Shot-0.1.3-arm64.dmg.sha256
+shasum -a 256 -c Open-Screen-Shot-0.1.4-arm64.dmg.sha256
 ```
 
 </details>

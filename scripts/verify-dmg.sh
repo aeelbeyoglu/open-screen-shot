@@ -27,6 +27,9 @@ for key in CFBundleDisplayName CFBundleName CFBundleExecutable; do
 done
 test -x "$app/Contents/MacOS/Open Screen Shot"
 echo "Verified Open Screen Shot volume, app name and executable"
+if [[ "${2:-}" == --check-layout ]]; then
+    uv run --locked --script scripts/dmg-layout.py --verify "$mount"
+fi
 codesign --verify --deep --strict "$app"
 xcrun stapler validate "$app"
 spctl --assess --type execute --verbose=2 "$app"

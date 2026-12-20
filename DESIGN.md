@@ -1,8 +1,8 @@
 ---
 name: open-screen-shot-design
-description: Design and review the Open Screen Shot Mac app, website, guides and product screenshots. Use this when changing controls, interactions, layout, copy or brand assets.
+description: Design and review the Open Screen Shot Mac app, installer, website, guides and product screenshots. Use this when changing controls, interactions, layout, copy or brand assets.
 metadata:
-  version: "1.4.0"
+  version: "1.5.0"
 ---
 
 # Design for Open Screen Shot
@@ -30,6 +30,14 @@ Write **Open Screen Shot** as three words. Use **Next Yazılım Teknoloji Anonim
 | Product demonstrations | `docs/images/annotate-light.webp` and `annotate-dark.webp` | Capture the running AppKit view with disposable content. Match the same crop and marks across appearances. |
 
 The color in the icon and the user's image carries the personality. Leave working surfaces neutral. A familiar arrow, corner handle or numbered step earns its place by explaining something.
+
+## Finder installer
+
+Show the installation gesture in one glance. The app rests on the left ice shelf and a single dark arrow points to Applications on the right. Keep the alpine sunrise softer than the app icon. Finder supplies both interactive items, their labels, the shortcut badge and the window controls.
+
+Keep `Resources/Installer.svg` and `scripts/dmg-layout.py` aligned. The artwork is 560 × 350 pt below the title bar. Center the 128 pt icons at (152, 175) and (408, 175) from the top left. Leave quiet water beneath the shelves for 15 pt labels. Reserve the bottom 28 pt for users who show the path bar.
+
+Follow `docs/RELEASING.md` to preview the mounted DMG at actual size. Check both icons land on their shelves, the arrow stays clear and only the app and Applications appear in the opening view.
 
 ## Mac foundations
 
