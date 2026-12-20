@@ -61,6 +61,7 @@ final class Canvas: NSView, NSTextViewDelegate {
     private var draft: Mark?
     private var original: Drawing?
     private var anchor: CGPoint?
+    private var lastPointer: CGPoint?
     private var handle: Int?
     private var past: [Drawing] = []
     private var future: [Drawing] = []
@@ -233,6 +234,7 @@ final class Canvas: NSView, NSTextViewDelegate {
         original = nil
         draft = nil
         anchor = nil
+        lastPointer = nil
         selected = nil
         handle = nil
         needsDisplay = true
@@ -505,6 +507,7 @@ final class Canvas: NSView, NSTextViewDelegate {
         window?.makeFirstResponder(self)
         let p = point(event.locationInWindow)
         anchor = p
+        lastPointer = p
         handle = nil
         if isCropping {
             cropAnchor = cropRect
@@ -552,8 +555,16 @@ final class Canvas: NSView, NSTextViewDelegate {
     }
 
     override func mouseDragged(with event: NSEvent) {
+        updateGesture(with: event)
+    }
+
+    private func updateGesture(with event: NSEvent) {
         guard let anchor else { return }
         let p = point(event.locationInWindow)
+        // Coalesced drags can stop short of the release. Preserve the preview when
+        // only a modifier changed, and don't resize on a stationary handle click.
+        if event.type == .leftMouseUp && p == lastPointer { return }
+        lastPointer = p
         let shift = event.modifierFlags.contains(.shift)
         if isCropping {
             dragCrop(to: p, anchor: anchor, square: shift, snapping: snap && !event.modifierFlags.contains(.command))
@@ -603,9 +614,11 @@ final class Canvas: NSView, NSTextViewDelegate {
     }
 
     override func mouseUp(with event: NSEvent) {
+        updateGesture(with: event)
         defer {
             draft = nil
             anchor = nil
+            lastPointer = nil
             original = nil
             handle = nil
             cropAnchor = nil

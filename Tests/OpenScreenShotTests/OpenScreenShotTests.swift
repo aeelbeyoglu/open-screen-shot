@@ -13,7 +13,7 @@ private func folder() throws -> URL {
     return directory
 }
 
-private func fixture() throws -> CGImage {
+func fixture() throws -> CGImage {
     let c = try Raster.bitmap(160, 100)
     c.setFillColor(CGColor(srgbRed: 1, green: 0, blue: 0, alpha: 1))
     c.fill(CGRect(x: 0, y: 50, width: 160, height: 50))
@@ -22,7 +22,7 @@ private func fixture() throws -> CGImage {
     return try #require(c.makeImage())
 }
 
-private func rgba(_ image: CGImage, x: Int, y: Int) throws -> [UInt8] {
+func rgba(_ image: CGImage, x: Int, y: Int) throws -> [UInt8] {
     let one = try #require(image.cropping(to: CGRect(x: x, y: y, width: 1, height: 1)))
     let c = try Raster.bitmap(1, 1)
     c.draw(one, in: CGRect(x: 0, y: 0, width: 1, height: 1))
