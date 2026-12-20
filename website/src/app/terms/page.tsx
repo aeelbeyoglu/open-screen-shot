@@ -10,7 +10,7 @@ export const metadata = {
 
 export default function Terms() {
   return (
-    <LegalDocument title="Terms of Use" email={publisher.email}>
+    <LegalDocument title="Terms of Use" email={publisher.email} updatedAt="2026-12-17">
       <p>
         {publisher.name} (“we”) publishes Open Screen Shot. These terms apply when you use
         this website or the Mac app, including beta releases.

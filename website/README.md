@@ -6,7 +6,7 @@ This static Next.js site is independent of the Mac app. Its interactive examples
 
 The [Privacy Policy](src/app/privacy/page.tsx) and [Terms of Use](src/app/terms/page.tsx) share the site's navigation and footer. Publisher details come from [src/data/site.ts](src/data/site.ts). The homepage links the Organization, WebSite and SoftwareApplication in [JSON-LD](src/components/SiteSchema.tsx).
 
-Cloudflare adds its Web Analytics script on the custom domain. Keep the privacy notice in sync with both the static site and the Cloudflare settings.
+The [root layout](src/app/layout.tsx) loads TinyAnalytics site 325 once per page in production builds. Cloudflare adds its Web Analytics script on the custom domain. Keep the [privacy notice](src/app/privacy/page.tsx) in sync with both services.
 
 The header walkthrough animates an area capture, annotation and copy using the Web Animations API. The recording example plays a sample slide deck, and the train ticket uses a prefilled booking code. The two text examples write to the clipboard only when a visitor presses Copy or Copy text.
 

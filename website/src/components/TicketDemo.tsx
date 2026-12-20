@@ -75,6 +75,8 @@ export function TicketDemo() {
             aria-label="Edit sample booking code"
             className="h-11 min-w-0 flex-1 rounded-lg border border-edge bg-surface px-3 text-base tracking-normal"
             spellCheck={false} autoComplete="off"
+            // Keep manual copies of edited text out of document-level analytics.
+            onCopyCapture={event => event.stopPropagation()}
             onChange={event => {
               setCode(event.target.value);
               setResult("ready");

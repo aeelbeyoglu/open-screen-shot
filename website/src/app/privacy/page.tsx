@@ -9,7 +9,7 @@ export const metadata = {
 
 export default function PrivacyPolicy() {
   return (
-    <LegalDocument title="Privacy Policy" email={publisher.privacyEmail}>
+    <LegalDocument title="Privacy Policy" email={publisher.privacyEmail} updatedAt="2026-12-20">
       <p>
         <strong>Open Screen Shot processes screenshots and recordings on your Mac.</strong>{" "}
         The app needs no account, sends us no usage analytics and does not upload
@@ -70,8 +70,17 @@ export default function PrivacyPolicy() {
         A <a href="https://developers.cloudflare.com/web-analytics/data-metrics/data-origin-and-collection/">Cloudflare Web Analytics</a>{" "}
         script measures visits and page load times so we can spot performance problems.
         Reports can include the page path, referring site, country, browser and device
-        type. This measurement runs on the website only. We don’t use advertising
-        trackers or sell personal data.
+        type.
+      </p>
+      <p>
+        We use <a href="https://tinyanalytics.io/">TinyAnalytics</a> to see which pages
+        people visit and how they use the site. It stores a visitor ID in your browser’s
+        local storage. It can record page URLs, referring sites, button clicks, downloads,
+        scrolling and excerpts of page text you select and copy.
+      </p>
+      <p>
+        Both analytics tools run only on this website. We don’t use advertising trackers
+        or sell personal data.
       </p>
       <p>
         If you download the app or visit the repository, GitHub receives your request

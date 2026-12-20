@@ -31,6 +31,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={geist.variable} suppressHydrationWarning>
       <head>
         <script src="/theme.js" />
+        {process.env.NODE_ENV === "production" && (
+          <script src="https://dash.tinyanalytics.io/script.js?siteId=325" defer />
+        )}
       </head>
       <body>
         <Header />
