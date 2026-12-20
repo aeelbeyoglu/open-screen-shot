@@ -2,7 +2,7 @@ import type { Feature, Shortcut, Step } from "@/types";
 
 export const productName = "Open Screen Shot";
 export const repository = "https://github.com/aeelbeyoglu/open-screen-shot";
-export const version = "0.1.4";
+export const version = "0.1.5";
 export const releaseNotes = `${repository}/releases/tag/v${version}`;
 export const downloadUrl = `${repository}/releases/download/v${version}/Open-Screen-Shot-${version}-arm64.dmg`;
 
