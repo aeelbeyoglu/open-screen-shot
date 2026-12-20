@@ -188,7 +188,7 @@ import AppKit
         menu.addItem(MenuAction("Quit") { NSApp.terminate(nil) })
     }
 
-    func run(_ command: Command, screen: NSScreen? = nil, after seconds: Int = 0) {
+    func run(_ command: Command, screen: NSScreen? = nil, after seconds: Int = 0, insertInto editor: Editor? = nil) {
         guard NSApp.modalWindow == nil else { return }
         switch command {
         case .history:
@@ -226,7 +226,7 @@ import AppKit
             let selection = Selection(command: command) { [weak self] target, image, mode in
                 guard let self else { return }
                 self.selector = nil
-                if let target { self.acquire(target, mode: mode, frozen: image) }
+                if let target { self.acquire(target, mode: mode, frozen: image, insertInto: editor) }
                 else { self.taking = false }
             }
             selector = selection
@@ -273,7 +273,7 @@ import AppKit
         arrangeCards()
     }
 
-    private func acquire(_ target: Target, mode: Command, frozen: CGImage? = nil) {
+    private func acquire(_ target: Target, mode: Command, frozen: CGImage? = nil, insertInto editor: Editor? = nil) {
         let id = requestID
         Task {
             guard id == requestID else { return }
@@ -293,6 +293,13 @@ import AppKit
                     image = try await ScreenSource.image(target, scaleDown: preferences.small && mode != .text, shadow: preferences.shadow)
                 }
                 guard taking, requestID == id else { return }
+                if let editor {
+                    // An inserted layer belongs to this document, including in a private edit.
+                    guard editors.contains(where: { $0 === editor }) else { return }
+                    try editor.canvas.insert(image)
+                    editor.panel.present()
+                    return
+                }
                 if case let .display(area) = target, mode != .display && mode != .discreet { previous = area }
                 if mode == .text { await Recognition.review(image); return }
                 let item: Capture

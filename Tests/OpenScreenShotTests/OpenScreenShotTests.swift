@@ -103,7 +103,7 @@ struct OpenScreenShotTests {
         let image = try fixture()
         let view = Canvas(source: image, drawing: Drawing(image: image))
         var s = view.drawing
-        for tool in Tool.allCases where ![.move,.crop].contains(tool) {
+        for tool in Tool.allCases where ![.move,.crop,.image].contains(tool) {
             s.marks.append(Mark(tool: tool, points: [.init(x: 15, y: 20), .init(x: 120, y: 56)], color: [0.2,0.4,0.9], width: 3, text: "A"))
         }
         view.commit(s)
@@ -675,5 +675,219 @@ extension OpenScreenShotTests {
         #expect(success && item.delivered)
         let exported = try Raster.read(destination)
         #expect(try rgba(exported, x: 5, y: 5) == [255, 0, 0, 255])
+    }
+}
+
+extension OpenScreenShotTests {
+    @Test @MainActor func filtersUseCompositedPixels() throws {
+        let source = try fixture()
+        let patch = try Raster.bitmap(60, 40)
+        patch.setFillColor(CGColor(gray: 1, alpha: 1))
+        patch.fill(CGRect(x: 0, y: 0, width: 60, height: 40))
+        patch.setFillColor(CGColor(gray: 0, alpha: 1))
+        patch.fill(CGRect(x: 0, y: 0, width: 30, height: 40))
+        let photo = try EmbeddedImage(#require(patch.makeImage()))
+        var state = Drawing(image: source)
+        state.crop = CGRect(x: 10, y: 10, width: 140, height: 80)
+        state.output = state.crop.size
+        let corners = [CGPoint(x: 20, y: 20), CGPoint(x: 80, y: 60)]
+        let layer = Mark(tool: .image, points: corners, color: [0, 0, 0], width: 1, photo: photo)
+        for kind in [Tool.pixelate, .blur] {
+            let effect = Mark(tool: kind, points: corners, color: [0, 0, 0], width: 16)
+            state.marks = [layer, effect]
+            let flat = try state.render(source)
+            let left = try rgba(flat, x: 39, y: 25)
+            let right = try rgba(flat, x: 40, y: 25)
+            #expect(left[0] == left[1] && left[1] == left[2])
+            #expect(right[0] == right[1] && right[1] == right[2])
+            #expect(left[0] > 0 || right[0] < 255)
+            #expect(try rgba(flat, x: 8, y: 25) == [255, 0, 0, 255])
+            #expect(try rgba(flat, x: 25, y: 65) == [0, 0, 255, 255])
+            let (reopened, restored) = try Project.load(Project.save(source, state))
+            #expect(restored == state)
+            #expect(try rgba(restored.render(reopened), x: 40, y: 25) == right)
+        }
+    }
+
+    @Test @MainActor func layeredExportAndBackdropRespectCovers() throws {
+        let source = try fixture()
+        let canvas = Canvas(source: source, drawing: Drawing(image: source))
+        let board = NSPasteboard.withUniqueName()
+        defer { board.releaseGlobally() }
+        try Raster.copy(source, to: board)
+        #expect(canvas.pasteImage(from: board))
+        #expect(canvas.selectedMark?.tool == .image)
+        canvas.undoEdit()
+        #expect(canvas.drawing.marks.isEmpty)
+        canvas.redoEdit()
+        var state = canvas.drawing
+        state.marks.append(Mark(tool: .cover, points: [.zero, CGPoint(x: 160, y: 100)], color: [1, 1, 1], width: 1))
+        var bg = Backdrop()
+        bg.fill = .blurred
+        bg.padding = 20
+        bg.radius = 0
+        bg.shadow = 0
+        state.background = bg
+        state.output = state.bounds.size
+        let editor = Editor(image: source, state: state)
+        let view = try #require(editor.panel.contentView)
+        func grip(_ view: NSView) -> ExportGrip? {
+            if let match = view as? ExportGrip { return match }
+            return view.subviews.compactMap(grip).first
+        }
+        let flat = try #require(try grip(view)?.render?())
+        #expect(flat.width == 200 && flat.height == 140)
+        let promise = FlattenedImagePromise.make(flat)
+        #expect(promise.writableTypes(for: board).contains(.png))
+        let png = try #require(promise.pasteboardPropertyList(forType: .png) as? Data)
+        let decoded = try #require(NSBitmapImageRep(data: png)?.cgImage)
+        #expect(try rgba(decoded, x: 100, y: 70) == [0, 0, 0, 255])
+        for x in [1, 19, 50, 180] {
+            #expect(try rgba(flat, x: x, y: 52) == [0, 0, 0, 255])
+        }
+        bg.fill = .solid
+        bg.colors[0] = [0, 1, 0]
+        bg.ratio = 1
+        bg.alignment = 8
+        state.background = bg
+        state.output = state.bounds.size
+        #expect(state.output == CGSize(width: 200, height: 200))
+        let decorated = try state.render(source)
+        #expect(try rgba(decorated, x: 50, y: 50) == [0, 255, 0, 255])
+        #expect(try rgba(decorated, x: 50, y: 100) == [0, 0, 0, 255])
+        bg.fill = .clear
+        state.background = bg
+        #expect(try rgba(state.render(source), x: 5, y: 10)[3] == 0)
+        bg.padding = 50000
+        state.background = bg
+        #expect(throws: Notice.self) { try state.validate(source) }
+    }
+
+    @Test @MainActor func spotlightAndDrawingStyles() throws {
+        let image = try fixture()
+        var state = Drawing(image: image)
+        let points = [CGPoint(x: 20, y: 20), CGPoint(x: 80, y: 60)]
+        let first = Mark(tool: .spotlight, points: points, color: [0, 0, 0], width: 1)
+        var second = first
+        second.translate(dx: 30, dy: 0)
+        second.appearance.ellipse = true
+        state.marks = [first, second]
+        let flat = try state.render(image)
+        #expect(try rgba(flat, x: 15, y: 40)[0] < 200)
+        for x in [35, 60, 90] { #expect(try rgba(flat, x: x, y: 40) == [255, 0, 0, 255]) }
+        let filled = Mark(tool: .filled, points: points, color: [0, 1, 0], width: 2)
+        state.marks = [filled]
+        #expect(try rgba(state.render(image), x: 42, y: 32) == [0, 255, 0, 255])
+        var arrow = Mark(tool: .arrow, points: points, color: [0, 1, 0], width: 4)
+        var outputs = Set<Data>()
+        for style in ArrowStyle.allCases {
+            arrow.appearance.arrow = style
+            state.marks = [arrow]
+            outputs.insert(try Raster.encode(state.render(image)))
+        }
+        #expect(outputs.count == ArrowStyle.allCases.count)
+        let legacy = Project(version: 1, base: try Raster.encode(image), drawing: Drawing(image: image))
+        let (_, reopened) = try Project.load(PropertyListEncoder().encode(legacy))
+        #expect(reopened == legacy.drawing)
+    }
+
+    @Test @MainActor func rotatedImageLayerSurvivesProjectSave() throws {
+        let image = try fixture()
+        var state = Drawing(image: image)
+        state.marks = [
+            Mark(
+                tool: .image, points: [CGPoint(x: 20, y: 20), CGPoint(x: 100, y: 60)],
+                color: [0, 0, 0], width: 1, photo: try EmbeddedImage(image))
+        ]
+        state.reorient(image, flip: false)
+        let (base, restored) = try Project.load(Project.save(image, state))
+        #expect(restored == state)
+        let result = try restored.render(base)
+        #expect(result.width == 100 && result.height == 160)
+        #expect(try rgba(result, x: 26, y: 124) == [255, 0, 0, 255])
+        #expect(try rgba(result, x: 46, y: 124) == [0, 0, 255, 255])
+        state.reorient(image, flip: true)
+        let flipped = try state.render(image)
+        #expect(try rgba(flipped, x: 54, y: 124) == [0, 0, 255, 255])
+        #expect(try rgba(flipped, x: 74, y: 124) == [255, 0, 0, 255])
+    }
+
+    @Test @MainActor func cropPreviewIsTransactional() throws {
+        let image = try fixture()
+        let canvas = Canvas(source: image, drawing: Drawing(image: image))
+        let original = canvas.drawing
+        canvas.tool = .crop
+        canvas.reorient(flip: false)
+        #expect(canvas.drawing.crop.size == CGSize(width: 100, height: 160))
+        let turned = try canvas.drawing.render(image)
+        #expect(try rgba(turned, x: 10, y: 5) == [255, 0, 0, 255])
+        canvas.reorient(flip: true)
+        #expect(try rgba(canvas.drawing.render(image), x: 10, y: 5) == [0, 0, 255, 255])
+        canvas.setCropRatio(1)
+        #expect(canvas.cropRect == CGRect(x: 0, y: 30, width: 100, height: 100))
+        try canvas.resize(to: CGSize(width: 60, height: 60))
+        canvas.endCrop(apply: false)
+        #expect(canvas.drawing == original && !canvas.dirty)
+        canvas.tool = .crop
+        canvas.setCropRatio(1)
+        canvas.endCrop(apply: true)
+        #expect(canvas.drawing.crop == CGRect(x: 30, y: 0, width: 100, height: 100))
+        #expect(try canvas.drawing.render(image).width == 100)
+        canvas.undoEdit()
+        #expect(canvas.drawing == original)
+        canvas.redoEdit()
+        #expect(canvas.drawing.output == CGSize(width: 100, height: 100))
+    }
+
+    @Test @MainActor func editorWindowEventDelivery() throws {
+        let image = try fixture()
+        let editor = Editor(image: image)
+        let window = editor.panel
+        window.alphaValue = 0
+        window.orderFront(nil)
+        defer { window.orderOut(nil) }
+        let canvas = editor.canvas
+        window.layoutIfNeeded()
+        func event(_ kind: NSEvent.EventType, _ x: CGFloat, _ y: CGFloat) throws {
+            let p = canvas.convert(CGPoint(x: x, y: y), to: nil)
+            let e = try #require(
+                NSEvent.mouseEvent(
+                    with: kind, location: p, modifierFlags: [], timestamp: 0,
+                    windowNumber: window.windowNumber, context: nil, eventNumber: 1, clickCount: 1, pressure: 1))
+            window.sendEvent(e)
+        }
+        canvas.tool = .filled
+        canvas.applyStyle(color: .green)
+        try event(.leftMouseDown, 20, 20)
+        try event(.leftMouseDragged, 80, 60)
+        try event(.leftMouseUp, 80, 60)
+        #expect(canvas.drawing.marks.count == 1)
+        #expect(try rgba(canvas.drawing.render(image), x: 32, y: 27) == [0, 255, 0, 255])
+        canvas.tool = .text
+        try event(.leftMouseDown, 35, 35)
+        try event(.leftMouseUp, 35, 35)
+        let input = try #require(window.firstResponder as? NSTextView)
+        input.string = "A label"
+        #expect(canvas.textView(input, doCommandBy: #selector(NSResponder.insertNewline(_:))))
+        #expect(canvas.drawing.marks.last?.text == "A label")
+        canvas.undoEdit()
+        #expect(canvas.drawing.marks.count == 1)
+        canvas.tool = .pixelate
+        try event(.leftMouseDown, 50, 40)
+        try event(.leftMouseDragged, 95, 72)
+        try event(.leftMouseUp, 95, 72)
+        #expect(canvas.drawing.marks.last?.tool == .pixelate)
+        canvas.tool = .move
+        try event(.leftMouseDown, 60, 52)
+        try event(.leftMouseUp, 60, 52)
+        canvas.chooseVariant(.cover)
+        #expect(try rgba(canvas.drawing.render(image), x: 55, y: 44) == [0, 0, 0, 255])
+        canvas.tool = .crop
+        try event(.leftMouseDown, 15, 20)
+        try event(.leftMouseDragged, 100, 80)
+        try event(.leftMouseUp, 100, 80)
+        #expect(canvas.cropRect == CGRect(x: 15, y: 20, width: 85, height: 60))
+        canvas.endCrop(apply: true)
+        #expect(try canvas.drawing.render(image).width == 85)
     }
 }

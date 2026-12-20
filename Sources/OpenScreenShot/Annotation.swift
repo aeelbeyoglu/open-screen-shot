@@ -1,25 +1,46 @@
 import AppKit
 
 enum Tool: String, Codable, CaseIterable {
-    case move = "Select", arrow = "Arrow", line = "Line", box = "Rectangle", oval = "Ellipse"
-    case pen = "Pen", text = "Text", highlight = "Highlight", step = "Step", cover = "Cover", crop = "Crop"
+    case move = "Select", box = "Rectangle", filled = "Filled Rectangle", oval = "Ellipse"
+    case line = "Line", arrow = "Arrow", text = "Text", pixelate = "Pixelate"
+    case spotlight = "Spotlight", step = "Step", pen = "Pen", marker = "Highlighter"
+    case cover = "Cover", blur = "Blur", highlight = "Highlight", crop = "Crop", image = "Image"
+
+    static let toolbar: [Tool] = [
+        .move, .box, .filled, .oval, .line, .arrow, .text,
+        .pixelate, .spotlight, .step, .pen, .marker,
+    ]
+    var group: Tool {
+        switch self {
+        case .blur, .cover: return .pixelate
+        case .highlight: return .marker
+        case .image: return .move
+        default: return self
+        }
+    }
+    var usesInk: Bool { ![.crop, .move, .image, .pixelate, .spotlight].contains(group) }
+    var usesWeight: Bool { usesInk && ![.filled, .highlight].contains(self) }
+    var freehand: Bool { self == .pen || self == .marker }
     var symbol: String {
         switch self {
         case .move: return "cursorarrow"
-        case .arrow: return "arrow.up.right"
+        case .arrow: return "arrow.down.left"
         case .line: return "line.diagonal"
-        case .box: return "rectangle"
+        case .box: return "square"
+        case .filled, .cover: return "square.fill"
         case .oval: return "circle"
-        case .pen: return "pencil.tip"
+        case .pen: return "pencil"
         case .text: return "textformat"
-        case .highlight: return "highlighter"
-        case .step: return "1.circle"
-        case .cover: return "rectangle.fill"
+        case .highlight, .marker: return "highlighter"
+        case .step: return "1.circle.fill"
         case .crop: return "crop"
+        case .pixelate: return "checkerboard.rectangle"
+        case .blur: return "drop.fill"
+        case .spotlight: return "rectangle.inset.filled"
+        case .image: return "photo"
         }
     }
 
-    // Projects store a common weight. Show the rendered size for text and numbered steps.
     func pixels(for weight: CGFloat) -> CGFloat {
         switch self {
         case .text: return max(9, weight * 4.5)
@@ -29,36 +50,85 @@ enum Tool: String, Codable, CaseIterable {
     }
 }
 
+enum ArrowStyle: String, Codable, CaseIterable {
+    case standard = "Standard", fancy = "Fancy", curved = "Curved", double = "Double", open = "Open"
+}
+
+struct MarkStyle: Codable, Equatable {
+    var arrow = ArrowStyle.standard
+    var dashed = false
+    var rounded = false
+    var ellipse = false
+    var solid = false
+    var opacity: CGFloat = 1
+    var bold = true
+    var italic = false
+    var fontName: String?
+    var label = false
+    var square = false
+    var outline = false
+
+    static func initial(_ tool: Tool) -> Self {
+        var style = MarkStyle()
+        if tool == .spotlight { style.opacity = 0.4 }
+        if tool == .marker || tool == .highlight { style.opacity = 0.35 }
+        if tool == .text { style.bold = false }
+        return style
+    }
+}
+
 struct Mark: Codable, Equatable {
-    let tool: Tool
+    var tool: Tool
     var points: [CGPoint]
     var color: [CGFloat]
     var width: CGFloat
     var text = ""
-    var canResize: Bool { tool != .text && tool != .step }
-
-    var ink: NSColor {
-        guard color.count == 3 else { return .black }
-        return NSColor(srgbRed: color[0], green: color[1], blue: color[2], alpha: 1)
+    var style: MarkStyle?
+    var photo: EmbeddedImage?
+    var photoOrientation: CGAffineTransform?
+    // Projects written before styles had open arrowheads and semibold text.
+    var appearance: MarkStyle {
+        get {
+            if let style { return style }
+            var legacy = MarkStyle.initial(tool)
+            legacy.arrow = .open
+            legacy.bold = true
+            return legacy
+        }
+        set { style = newValue }
     }
+    var canResize: Bool { tool != .text && tool != .step }
+    var ink: NSColor { NSColor(rgb: color) }
     var box: CGRect {
         guard let first = points.first else { return .zero }
         if tool == .text {
-            let size = (text as NSString).size(withAttributes: attributes)
-            return CGRect(origin: first, size: size)
+            return CGRect(origin: first, size: (text as NSString).size(withAttributes: attributes))
         }
         if tool == .step {
             let diameter = tool.pixels(for: width)
-            return CGRect(x: first.x - diameter/2, y: first.y - diameter/2, width: diameter, height: diameter)
+            return CGRect(x: first.x - diameter / 2, y: first.y - diameter / 2, width: diameter, height: diameter)
         }
         return points.dropFirst().reduce(CGRect(origin: first, size: .zero)) {
             $0.union(CGRect(origin: $1, size: .zero))
         }
     }
+    var bend: CGPoint {
+        guard let a = points.first, let b = points.last else { return .zero }
+        if points.count == 3 { return points[1] }
+        return CGPoint(x: (a.x + b.x) / 2 + (b.y - a.y) / 5, y: (a.y + b.y) / 2 - (b.x - a.x) / 5)
+    }
+    var handles: [CGPoint] {
+        guard canResize, let a = points.first, let b = points.last else { return [] }
+        if tool == .line || tool == .arrow {
+            return tool == .arrow && appearance.arrow == .curved ? [a, b, bend] : [a, b]
+        }
+        return box.corners
+    }
 
     private var textColor: NSColor {
-        guard tool == .step, color.count == 3 else { return ink }
-        // Step numbers need to contrast with the chosen ink, even on white and yellow.
+        guard tool == .step && !appearance.outline || tool == .text && appearance.label,
+            color.count == 3
+        else { return ink }
         func linear(_ c: CGFloat) -> CGFloat {
             c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4)
         }
@@ -67,104 +137,160 @@ struct Mark: Codable, Equatable {
         return luminance > threshold ? .black : .white
     }
 
-    private var attributes: [NSAttributedString.Key: Any] {
-        [.font: NSFont.systemFont(ofSize: Tool.text.pixels(for: width), weight: .semibold),
-         .foregroundColor: textColor]
+    var attributes: [NSAttributedString.Key: Any] {
+        let size = Tool.text.pixels(for: width)
+        let options = appearance
+        var font = NSFont.systemFont(ofSize: size, weight: options.bold ? .semibold : .regular)
+        if let family = options.fontName, let custom = NSFont(name: family, size: size) {
+            font = options.bold ? NSFontManager.shared.convert(custom, toHaveTrait: .boldFontMask) : custom
+        }
+        var attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: textColor]
+        if options.italic { attrs[.obliqueness] = 0.2 }
+        return attrs
     }
 
     mutating func translate(dx: CGFloat, dy: CGFloat) {
         points = points.map { CGPoint(x: $0.x + dx, y: $0.y + dy) }
     }
 
+    private func paintArrow(from a: CGPoint, to b: CGPoint, path: NSBezierPath) {
+        let style = appearance.arrow
+        let length = hypot(b.x - a.x, b.y - a.y)
+        guard length > 0 else { return }
+        let control = CGPoint(x: 2 * bend.x - (a.x + b.x) / 2, y: 2 * bend.y - (a.y + b.y) / 2)
+        let head = min(width * 4.6, length * (style == .double ? 0.35 : 0.55))
+        func tip(_ end: CGPoint, from origin: CGPoint) -> CGPoint {
+            let angle = atan2(end.y - origin.y, end.x - origin.x)
+            func at(_ along: CGFloat, _ across: CGFloat) -> CGPoint {
+                CGPoint(
+                    x: end.x - head * (along * cos(angle) + across * sin(angle)),
+                    y: end.y - head * (along * sin(angle) - across * cos(angle)))
+            }
+            let open = style == .open || style == .curved || style == .double
+            let left = at(1, open ? 0.6 : 0.46), right = at(1, open ? -0.6 : -0.46)
+            if open {
+                path.move(to: left)
+                path.line(to: end)
+                path.line(to: right)
+                return end
+            }
+            let triangle = NSBezierPath()
+            triangle.move(to: left)
+            triangle.line(to: end)
+            triangle.line(to: right)
+            if style == .fancy { triangle.line(to: at(0.72, 0)) }
+            triangle.close()
+            triangle.fill()
+            if style == .fancy {
+                let tail = NSBezierPath()
+                tail.move(to: origin)
+                tail.line(to: at(0.8, 0.20))
+                tail.line(to: at(0.8, -0.20))
+                tail.close()
+                tail.fill()
+            }
+            return at(0.8, 0)
+        }
+        let end = tip(b, from: style == .curved ? control : a)
+        if style == .double { _ = tip(a, from: b) }
+        if style == .fancy { return }
+        path.move(to: a)
+        if style == .curved {
+            path.curve(
+                to: b, controlPoint1: CGPoint(x: (a.x + 2 * control.x) / 3, y: (a.y + 2 * control.y) / 3),
+                controlPoint2: CGPoint(x: (b.x + 2 * control.x) / 3, y: (b.y + 2 * control.y) / 3))
+        } else {
+            path.line(to: end)
+        }
+    }
+
     func paint() {
         guard let a = points.first, let b = points.last else { return }
+        let style = appearance
         let path = NSBezierPath()
         path.lineCapStyle = .round
         path.lineJoinStyle = .round
         path.lineWidth = width
-        ink.set()
+        ink.withAlphaComponent(style.opacity).set()
+        if style.dashed { path.setLineDash([width * 2, width * 2], count: 2, phase: 0) }
         switch tool {
-        case .arrow, .line:
-            path.move(to: a); path.line(to: b)
-            if tool == .arrow {
-                let angle = atan2(b.y - a.y, b.x - a.x)
-                let length = min(width * 5, hypot(a.x - b.x, a.y - b.y) * 0.5)
-                for sign in [-1.0, 1.0] {
-                    path.move(to: b)
-                    path.line(to: CGPoint(x: b.x - length * cos(angle + sign * 0.55),
-                                          y: b.y - length * sin(angle + sign * 0.55)))
-                }
-            }
-        case .pen:
+        case .line:
+            path.move(to: a)
+            path.line(to: b)
+        case .arrow: paintArrow(from: a, to: b, path: path)
+        case .pen, .marker:
             path.move(to: a)
             for p in points.dropFirst() { path.line(to: p) }
-        case .box: path.appendRect(box)
-        case .oval: path.appendOval(in: box)
-        case .text: (text as NSString).draw(at: a, withAttributes: attributes)
+        case .box, .filled, .oval:
+            if tool == .oval {
+                path.appendOval(in: box)
+            } else {
+                let r = style.rounded ? min(box.width / 2, box.height / 2, 15) : 0
+                path.appendRoundedRect(box, xRadius: r, yRadius: r)
+            }
+            if tool == .filled || style.solid {
+                path.fill()
+                return
+            }
+        case .text:
+            if style.label {
+                let padding = max(3, width)
+                NSBezierPath(roundedRect: box.insetBy(dx: -padding, dy: -padding), xRadius: 5, yRadius: 5).fill()
+            }
+            (text as NSString).draw(at: a, withAttributes: attributes)
         case .step:
-            NSBezierPath(ovalIn: box).fill()
-            let size = (text as NSString).size(withAttributes: attributes)
-            (text as NSString).draw(at: CGPoint(x: a.x - size.width / 2, y: a.y - size.height / 2), withAttributes: attributes)
-        case .highlight:
-            ink.withAlphaComponent(0.35).setFill()
-            box.fill()
+            let shape =
+                style.square ? NSBezierPath(roundedRect: box, xRadius: width, yRadius: width) : NSBezierPath(ovalIn: box)
+            if style.outline {
+                shape.lineWidth = width / 2
+                shape.stroke()
+            } else {
+                shape.fill()
+            }
+            var attrs = attributes
+            var size = (text as NSString).size(withAttributes: attrs)
+            if size.width > box.width * 0.86 {
+                attrs[.font] = NSFont.systemFont(
+                    ofSize: Tool.text.pixels(for: width) * box.width * 0.86 / size.width, weight: .semibold)
+                size = (text as NSString).size(withAttributes: attrs)
+            }
+            (text as NSString).draw(at: CGPoint(x: a.x - size.width / 2, y: a.y - size.height / 2), withAttributes: attrs)
+        case .highlight: box.fill()
         case .cover:
             NSColor.black.setFill()
             box.integral.fill()
-        case .move, .crop: break
+        case .image:
+            if let photo, let c = NSGraphicsContext.current?.cgContext, !box.isEmpty {
+                c.saveGState()
+                c.translateBy(x: box.minX, y: box.minY)
+                c.scaleBy(x: box.width, y: box.height)
+                if let photoOrientation { c.concatenate(photoOrientation) }
+                c.drawFlipped(photo.image, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+                c.restoreGState()
+            }
+        case .move, .crop, .spotlight, .pixelate, .blur: break
         }
         path.stroke()
     }
 }
 
-struct Drawing: Codable, Equatable {
-    var marks: [Mark] = []
-    var crop: CGRect
-    var output: CGSize
-    var hasCover: Bool { marks.contains { $0.tool == .cover } }
-
-    init(image: CGImage) {
-        output = CGSize(width: image.width, height: image.height)
-        crop = CGRect(origin: .zero, size: output)
+extension CGRect {
+    var corners: [CGPoint] {
+        [
+            CGPoint(x: minX, y: minY), CGPoint(x: maxX, y: minY),
+            CGPoint(x: maxX, y: maxY), CGPoint(x: minX, y: maxY),
+        ]
     }
+}
 
-    func validate(_ image: CGImage) throws {
-        guard CGRect(x: 0, y: 0, width: image.width, height: image.height).contains(crop), !crop.isEmpty,
-              crop == crop.integral, output.width.isFinite, output.height.isFinite,
-              (1...32768).contains(output.width), (1...32768).contains(output.height),
-              marks.allSatisfy({ mark in
-                  (0.1...1024).contains(mark.width) && !mark.points.isEmpty && mark.color.count == 3 &&
-                  mark.color.allSatisfy { (0...1).contains($0) } && mark.text.count < 10_000 &&
-                  mark.points.allSatisfy { abs($0.x) < 1_000_000 && abs($0.y) < 1_000_000 }
-              }) else { throw Notice("The project contains invalid dimensions or marks.") }
-        try Raster.checkSize(Int(output.width), Int(output.height))
+extension NSColor {
+    convenience init(rgb: [CGFloat]) {
+        let c: [CGFloat] = rgb.count == 3 ? rgb : [0, 0, 0]
+        self.init(srgbRed: c[0], green: c[1], blue: c[2], alpha: 1)
     }
-
-    // Both the editor and exports draw into a top-left, pixel-based space.
-    func paint(_ image: CGImage, in c: CGContext) {
-        c.saveGState()
-        c.translateBy(x: -crop.minX, y: -crop.minY)
-        c.saveGState()
-        c.translateBy(x: 0, y: CGFloat(image.height))
-        c.scaleBy(x: 1, y: -1)
-        c.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
-        c.restoreGState()
-        for mark in marks { mark.paint() }
-        c.restoreGState()
-    }
-
-    func render(_ image: CGImage) throws -> CGImage {
-        try validate(image)
-        let c = try Raster.bitmap(Int(crop.width), Int(crop.height))
-        c.translateBy(x: 0, y: crop.height)
-        c.scaleBy(x: 1, y: -1)
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = NSGraphicsContext(cgContext: c, flipped: true)
-        paint(image, in: c)
-        NSGraphicsContext.restoreGraphicsState()
-        guard let flat = c.makeImage() else { throw Notice("Couldn’t flatten your changes.") }
-        if output == crop.size { return flat }
-        return try Raster.resize(flat, width: Int(output.width), height: Int(output.height))
+    var rgb: [CGFloat] {
+        let c = usingColorSpace(.sRGB) ?? .black
+        return [c.redComponent, c.greenComponent, c.blueComponent].map { max(0, min(1, $0)) }
     }
 }
 
@@ -183,9 +309,12 @@ struct Project: Codable {
 
     static func load(_ data: Data) throws -> (CGImage, Drawing) {
         let project = try PropertyListDecoder().decode(Project.self, from: data)
-        guard project.version == 1 else { throw Notice("This \(OpenScreenShot.name) project requires a different version of the app.") }
+        guard (1...2).contains(project.version) else {
+            throw Notice("This \(OpenScreenShot.name) project requires a different version of the app.")
+        }
         guard let provider = CGDataProvider(data: project.base as CFData),
-              let image = CGImage(pngDataProviderSource: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+            let image = CGImage(
+                pngDataProviderSource: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
         else { throw Notice("Couldn’t read the project image.") }
         try Raster.checkSize(image.width, image.height)
         try project.drawing.validate(image)
@@ -193,8 +322,9 @@ struct Project: Codable {
     }
 
     static func save(_ image: CGImage, _ drawing: Drawing) throws -> Data {
+        try drawing.validate(image)
         let encoder = PropertyListEncoder()
         encoder.outputFormat = .binary
-        return try encoder.encode(Project(version: 1, base: Raster.encode(image), drawing: drawing))
+        return try encoder.encode(Project(version: 2, base: Raster.encode(image), drawing: drawing))
     }
 }

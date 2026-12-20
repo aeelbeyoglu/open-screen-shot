@@ -2,7 +2,7 @@
 name: open-screen-shot-design
 description: Design and review the Open Screen Shot Mac app, installer, website, guides and product screenshots. Use this when changing controls, interactions, layout, copy or brand assets.
 metadata:
-  version: "1.5.0"
+  version: "1.6.0"
 ---
 
 # Design for Open Screen Shot
@@ -14,7 +14,7 @@ Someone is halfway through a conversation. They need to show a colleague where t
 ## Start with the task
 
 1. Name the last thing the person was doing and where they want to return. A preview should leave their typing focus alone. An editor should put focus on the canvas.
-2. Choose one primary action. Use Capture in the picker, Copy in the editor and Download on the website. Keep alternatives visible with less emphasis.
+2. Choose one primary action. Use Capture in the picker, Done in the editor and Download on the website. Keep alternatives visible with less emphasis.
 3. Identify what can change. A tool can change the cursor, guidance and available settings. It must keep the image under the pointer at the same position and scale.
 4. Check the result outside the interface. Paste the image, reopen the project or follow the published instructions. A successful click alone proves very little.
 
@@ -41,44 +41,44 @@ Follow `docs/RELEASING.md` to preview the mounted DMG at actual size. Check both
 
 ## Mac foundations
 
-Use AppKit. Start with `Controls.swift` for common actions, labels, stacks and panels. The editor's buttons, swatches, size picker and resize form live in `EditorControls.swift`. Reuse the component when the behavior matches.
+Use AppKit. Start with `Controls.swift` for common actions, labels, stacks and panels. The editor's buttons, swatches and resize form live in `EditorControls.swift`. Find tool-specific menus in `EditorStyles.swift`. Reuse the component when the behavior matches.
 
 | Role | Value | How to apply it |
 | --- | --- | --- |
 | Text | System font, 13 pt regular or medium | Use semibold for the primary action. Keep hints and measurements at 12 pt. Use monospaced digits for changing values. |
-| Icons | SF Symbols, medium | Use 16 pt for editor tools and 13 pt beside action labels. Center the icon and label together with a 6 pt gap. |
+| Icons | SF Symbols and drawn tool glyphs | Center 12–16 pt glyphs in the editor. Use 13 pt beside action labels. Center the icon and label together with a 6 pt gap. |
 | Spacing | 4, 8, 12, 16, 24 pt | Space related controls tightly. Give groups more space. Align bars to a 16 pt inset. |
-| Hit areas | 32 pt tools and utility actions, 28 pt swatches and compact controls | Keep the hit area larger than the glyph. Leave dimensions unchanged on hover and press. |
-| Corners | 20 pt radius on 40 pt tool groups, 18 pt on the floating capture bar | Use circular selection backgrounds inside capsules. Preserve the system window shape and all four corners of the image. |
+| Hit areas | 36 × 24 pt editor segments and 36 × 26 pt utility buttons | Keep the hit area larger than the glyph. Leave dimensions unchanged on hover and press. |
+| Corners | 12 pt radius on editor groups, 18 pt on the floating capture bar | Use a rounded selection inside the capsule. Preserve the system window shape and all four corners of the image. |
 | Text and boundaries | `.labelColor`, `.secondaryLabelColor`, `.separatorColor` | Resolve against the active appearance. Use a hairline between functional regions. |
-| Primary action | `.captureAction`, black on light surfaces and white on dark surfaces | Use for Capture and Copy. Let AppKit choose the contrasting label and symbol. |
-| Active tool | 16% `.captureAction` fill, 48% edge and full-strength symbol | Keep the selection ring visible on hover. Expose the selected state and spell out the tool name. |
+| Primary action | `.captureAction`, black on light surfaces and white on dark surfaces | Use for Capture. The image editor uses blue for Done and the active tool. |
+| Active tool | White glyph on `.annotationBlue` | Keep selection visible on hover. Expose the selected state and spell out the tool name. |
 | Decorative accent | `.captureAccentInk` | Use sparingly for illustrations such as the empty history icon. |
 | Workspace | `.editorWorkspace` | Keep this neutral surround outside the capture. Give the image at least 16 pt of breathing room when fitted. |
 
-Use dynamic colors for the interface and fixed sRGB values for marks. Switching appearances must leave exported pixels unchanged. A ring identifies the selected swatch. The custom color well opens the system picker.
+Use dynamic colors for the interface and fixed sRGB values for marks. Switching appearances must leave exported pixels unchanged. Show the current color in a single swatch. Open the palette for presets. The custom color well opens the system picker.
 
 ## Liquid Glass on Mac
 
 Follow Apple's [Liquid Glass guidance](https://developer.apple.com/documentation/technologyoverviews/adopting-liquid-glass). Glass belongs to the controls. Keep the image, annotation ink, selection outlines, text fields and reading surfaces independent of the material.
 
 - Use `ControlSurface.group` for controls that work together. Each group shares one [NSGlassEffectView](https://developer.apple.com/documentation/appkit/nsglasseffectview) with the regular style. Place related groups in `ControlSurface.toolbar` so AppKit can render them together. Keep space between groups.
-- Use plain buttons and separators inside a group. Reserve `ActionButton.glass()` for standalone actions such as Save As. Use `.primary()` for the default action when Return should activate it. Keep other keyboard commands available.
+- Use plain buttons and separators inside a group. Use `ActionButton.glass()` for standalone actions outside the editor. Use `.primary()` for the default action when Return should activate it. Keep other keyboard commands available.
 - Let the system resolve highlights, contrast and transparency. Avoid simulated shine, manually stacked blur and glass behind every icon. Check a bright desktop, a dark desktop and Reduce Transparency.
 - Build with the macOS 26 SDK and Swift 6.2 or later for the native material. On macOS 15, use rounded buttons, plain tool groups and an opaque or vibrancy-backed floating bar. Keep the same labels, shortcuts, hit areas and order in both paths.
 
 ## Compose the editor
 
-The reference content area is 940 × 680 pt. Test at 805 pt wide, at minimum window height and with a wide display. Only the canvas should scroll.
+The editor opens at up to 990 × 818 pt, including its title bar. Check it at 805 × 410 pt and on a wide display. Keep both bars fixed while the image and background inspector scroll independently.
 
 | Region | Contents | Behavior |
 | --- | --- | --- |
-| Top, 56 pt | Selection, shapes, drawing and labels, cover and crop. Style controls sit in a separate group on the right. | Keep tool positions fixed. Show only the properties the active tool or selected mark can change. |
-| Canvas | The complete crop at Fit, centered on a neutral background | Follow window resizing in Fit. Preserve manual zoom and keep the viewed detail centered while zooming. |
-| Status, 38 pt | Undo, redo, tool name, guidance and selection actions. Zoom, dimensions and Resize sit on the right. | Change the hint in place. Disable unavailable history and layer actions. Keep pixel counts distinct from zoom. |
-| Footer, 52 pt | Save Project, Recognize Text and Pin on the left. Done, Save As and Copy on the right. | Use a plain Done, a glass Save As and a filled Copy at the trailing edge. |
+| Title bar, 52 pt | Window controls, Crop & Resize, Add screenshot and Add background. A 12-tool strip, contextual controls, Save as and Done follow. | Keep drawing tools in place when style controls change. Use blue for selection and Done. Crop mode replaces the strip with crop controls, Cancel and Crop. |
+| Canvas | The complete image at Fit, centered on a neutral background | Keep small captures at actual size. Follow window resizing in Fit. Preserve the viewed detail during manual zoom. Draw transparency checks inside image bounds only. |
+| Background inspector, 250 pt | Presets, gradients, wallpapers, solid colors and framing | Keep added images and backgrounds editable. Derive a blurred backdrop from the flattened crop so covers also apply to the background. |
+| Footer, 51 pt | Zoom menu on the left, Drag Me in the center, then Recognize Text, Share, Pin, Copy and Save Project on the right. | Show undo and redo after an edit. Place selection actions beside them. In crop mode, show snapping controls. |
 
-Start with Arrow, red ink and a 5 px stroke. Show the line sample and weight together. Text shows font size and Step shows diameter. Highlight offers color. Cover always paints opaque black. Crop and an empty selection show guidance in the space reserved for styling.
+Start with Arrow, blue ink and a 5 px stroke. Use the style controls for color, weight and arrowhead. Text shows font size and Step shows diameter. The redaction menu offers Pixelate, Blur and Cover. Reserve opaque black Cover for sensitive content. Use the percentage menu for zoom, output dimensions and Resize.
 
 When a mark is selected, read its style from the mark itself. Changing one property preserves the others, including values from older projects. Draw selection edges against both light and dark content. Show a handle only where dragging works. Keep handles and focus outlines out of the export.
 
@@ -97,7 +97,7 @@ Use a verb and the object it affects. An ellipsis means the user has another cho
 | --- | --- |
 | Copy | Put the flattened image on the clipboard. |
 | Recognize Text | Review detected text and QR contents before copying anything. |
-| Save As… | Choose a location for a flattened PNG or JPEG. |
+| Save as... | Choose a location for a flattened PNG or JPEG. |
 | Save Project… | Retain editable marks **and the original pixels under covers**. Warn before writing. |
 | Done | Keep the flattened revision and return to the preview. |
 | Private Capture | Skip history and automatic delivery. Explain that explicit saves and copies can persist. |

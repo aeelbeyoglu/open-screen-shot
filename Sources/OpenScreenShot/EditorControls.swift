@@ -2,11 +2,18 @@ import AppKit
 
 extension NSColor {
     static let annotationRed = NSColor(srgbRed: 1, green: 0.24, blue: 0.21, alpha: 1)
-    static let editorWorkspace = NSColor(name: nil) { appearance in
-        let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        return dark ? NSColor(srgbRed: 0.10, green: 0.105, blue: 0.115, alpha: 1) :
-                      NSColor(srgbRed: 0.91, green: 0.915, blue: 0.925, alpha: 1)
+    static let annotationBlue = NSColor(srgbRed: 0, green: 122 / 255, blue: 1, alpha: 1)
+    static func editorGray(_ light: CGFloat, _ dark: CGFloat) -> NSColor {
+        NSColor(name: nil) { appearance in
+            let v = (appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light) / 255
+            return NSColor(srgbRed: v, green: v, blue: v, alpha: 1)
+        }
     }
+    static let editorWorkspace = editorGray(233, 29)
+    static let editorBar = editorGray(249, 27)
+    static let editorPill = editorGray(226, 73)
+    static let editorGroup = editorGray(235, 50)
+    static let editorGlyph = editorGray(50, 229)
 }
 
 extension Tool {
@@ -16,121 +23,366 @@ extension Tool {
         case .arrow: return "a"
         case .line: return "l"
         case .box: return "r"
-        case .oval: return "o"
-        case .pen: return "p"
+        case .filled: return "f"
+        case .oval: return "e"
+        case .pen: return "d"
         case .text: return "t"
-        case .highlight: return "h"
-        case .step: return "s"
-        case .cover: return "b"
-        case .crop: return "c"
+        case .highlight: return "g"
+        case .marker: return "m"
+        case .step: return "c"
+        case .cover: return "x"
+        case .pixelate: return "p"
+        case .spotlight: return "h"
+        case .blur: return "u"
+        case .crop: return "k"
+        case .image: return "i"
         }
     }
 
     var guidance: String {
         switch self {
-        case .move: return "Click a mark to edit it"
-        case .box: return "Drag to draw. Hold Shift for a square"
-        case .oval: return "Drag to draw. Hold Shift for a circle"
-        case .text: return "Click to add text"
+        case .move: return "Click a mark to edit it. Double-click text to type."
+        case .box, .filled: return "Hold Shift for a square"
+        case .oval: return "Hold Shift for a circle"
+        case .text: return "Click to type. Shift-Return adds a line."
         case .step: return "Click to number a step"
-        case .cover: return "Drag to hide sensitive details"
-        case .highlight: return "Drag over the area to highlight"
-        case .crop: return "Drag to keep an area. Hold Shift for a square"
+        case .cover: return "Drag to hide sensitive details with opaque black"
+        case .highlight: return "Drag over an area to highlight it"
+        case .marker: return "Draw a translucent stroke"
+        case .spotlight: return "Drag to keep an area bright"
+        case .pixelate, .blur: return "Visual effect. Choose Cover for sensitive information."
+        case .crop: return "Drag to keep an area. Return applies the crop."
+        case .arrow, .line: return "Hold Shift to snap to 45°"
         default: return "Drag to draw"
         }
     }
 }
 
-/// Borderless controls retain NSButton's tracking, keyboard activation and accessibility.
-final class EditorButton: ActionButton {
-    private var hovering = false { didSet { needsDisplay = true } }
-    var onHover: ((Bool) -> Void)?
-    var swatch: NSColor?
-    override var alignmentRectInsets: NSEdgeInsets { .init() }
+final class EditorBar: NSView {
+    var arrange: ((CGFloat) -> Void)?
+    var footer = false
+    override var isFlipped: Bool { true }
+    override var mouseDownCanMoveWindow: Bool { true }
+    override func layout() {
+        super.layout()
+        arrange?(bounds.width)
+    }
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor.editorBar.setFill()
+        bounds.fill()
+        NSColor.editorGray(200, 64).setFill()
+        CGRect(x: 0, y: footer ? 0 : bounds.height - 1, width: bounds.width, height: 1).fill()
+    }
+}
 
-    init(_ title: String, _ symbol: String? = nil, hint: String? = nil,
-         width: CGFloat? = nil, height: CGFloat = 32, action: @escaping () -> Void) {
+final class ToolStrip: NSView {
+    override var isFlipped: Bool { true }
+    override func layout() {
+        super.layout()
+        let pitch = bounds.width / CGFloat(subviews.count)
+        for (i, view) in subviews.enumerated() {
+            view.frame = CGRect(x: CGFloat(i) * pitch, y: 0, width: pitch - 1, height: bounds.height)
+        }
+    }
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor.editorGroup.setFill()
+        NSBezierPath(roundedRect: bounds, xRadius: 12, yRadius: 12).fill()
+        NSColor.editorGray(211, 69).setFill()
+        for i in 1..<subviews.count {
+            let x = CGFloat(i) * bounds.width / CGFloat(subviews.count) - 1
+            CGRect(x: x, y: 5, width: 1, height: 14).fill()
+        }
+    }
+}
+
+/// Borderless AppKit buttons retain keyboard activation, accessibility and platform tracking.
+class EditorButton: ActionButton {
+    enum Face { case pill, tool, primary, grip }
+    var face = Face.pill
+    var dropdown = false
+    var glyph: Tool?
+    var swatch: NSColor?
+    var strokeWidth: CGFloat?
+    var symbolSize: CGFloat = 14
+    var symbolAngle: CGFloat = 0
+    private var hovering = false { didSet { needsDisplay = true } }
+    override var alignmentRectInsets: NSEdgeInsets { .init() }
+    override var isFlipped: Bool { true }
+
+    override init(_ title: String, _ symbol: String? = nil, hint: String? = nil, action: @escaping () -> Void = {}) {
         super.init(title, symbol, hint: hint, action: action)
         isBordered = false
         focusRingType = .exterior
-        let type = NSFont.systemFont(ofSize: 13, weight: .medium)
-        font = type
-        if let symbol { image = icon(symbol, hint ?? title, title.isEmpty ? 16 : 13) }
-        let contentWidth = (title as NSString).size(withAttributes: [.font: type]).width + (image.map { $0.size.width + 6 } ?? 0)
-        size(width ?? (title.isEmpty ? height : ceil(contentWidth) + 24), height)
-        if !title.isEmpty { setAccessibilityLabel(title) }
-        if let hint { setAccessibilityHelp(hint) }
-        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
-                                       owner: self, userInfo: nil))
+        font = .systemFont(ofSize: 13, weight: .regular)
+        setAccessibilityLabel(title.isEmpty ? hint : title)
+        setAccessibilityHelp(hint)
+        addTrackingArea(
+            NSTrackingArea(
+                rect: .zero, options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
+                owner: self, userInfo: nil))
     }
     required init?(coder: NSCoder) { fatalError() }
-    override func mouseEntered(with event: NSEvent) { hovering = true; onHover?(true) }
-    override func mouseExited(with event: NSEvent) { hovering = false; onHover?(false) }
-
-    private var shape: NSBezierPath {
-        NSBezierPath(roundedRect: bounds, xRadius: bounds.height/2, yRadius: bounds.height/2)
-    }
+    override func mouseEntered(with event: NSEvent) { hovering = true }
+    override func mouseExited(with event: NSEvent) { hovering = false }
     override func drawFocusRingMask() { shape.fill() }
     override var focusRingMaskBounds: NSRect { bounds }
+    private var shape: NSBezierPath {
+        NSBezierPath(roundedRect: bounds, xRadius: bounds.height / 2, yRadius: bounds.height / 2)
+    }
 
     override func draw(_ dirtyRect: NSRect) {
         NSGraphicsContext.saveGraphicsState()
         defer { NSGraphicsContext.restoreGraphicsState() }
-        if isHighlighted, NSApp.currentEvent?.type == .leftMouseDown,
-           !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-            let t = NSAffineTransform()
-            t.translateX(by: bounds.midX * 0.03, yBy: bounds.midY * 0.03)
-            t.scale(by: 0.97)
-            t.concat()
-        }
-
-        if let swatch {
-            let circle = NSBezierPath(ovalIn: bounds.insetBy(dx: 5, dy: 5))
-            swatch.setFill()
-            circle.fill()
-            NSColor.labelColor.withAlphaComponent(0.22).setStroke()
-            circle.lineWidth = 0.75
-            circle.stroke()
-            if state == .on || hovering || isHighlighted {
-                let ring = NSBezierPath(ovalIn: bounds.insetBy(dx: 1.5, dy: 1.5))
-                (state == .on ? NSColor.labelColor : NSColor.secondaryLabelColor).setStroke()
-                ring.lineWidth = state == .on ? 1.75 : 1
-                ring.stroke()
-            }
-            return
-        }
-
-        let selected = state == .on
-        if selected {
-            NSColor.captureAction.withAlphaComponent(0.16).setFill()
+        let active = state == .on || face == .primary
+        let ink: NSColor = !isEnabled ? .secondaryLabelColor : active ? .white : .editorGlyph
+        if active || face != .tool {
+            (active ? NSColor.annotationBlue : face == .grip ? .editorGray(242, 47) : .editorPill).setFill()
             shape.fill()
-            NSColor.captureAction.withAlphaComponent(0.48).setStroke()
-            NSBezierPath(ovalIn: bounds.insetBy(dx: 0.5, dy: 0.5)).stroke()
         }
         if isEnabled && (hovering || isHighlighted) {
-            NSColor.labelColor.withAlphaComponent(isHighlighted ? 0.16 : 0.07).setFill()
+            NSColor.labelColor.withAlphaComponent(isHighlighted ? 0.16 : 0.08).setFill()
             shape.fill()
         }
-        // NSButton's borderless image-leading layout pins the symbol to the left edge.
-        // Center the symbol and title as a unit, including when the zoom label changes.
-        let ink: NSColor
-        if !isEnabled { ink = .secondaryLabelColor }
-        else if selected { ink = .captureAction }
-        else { ink = .labelColor }
-        let attrs: [NSAttributedString.Key: Any] = [.font: font ?? NSFont.systemFont(ofSize: 13), .foregroundColor: ink]
-        let text = title as NSString
-        let textSize = text.size(withAttributes: attrs)
-        let gap: CGFloat = title.isEmpty || image == nil ? 0 : 6
-        var x = (bounds.width - textSize.width - (image?.size.width ?? 0) - gap) / 2
-        if let image {
-            let symbol = image.withSymbolConfiguration(.init(paletteColors: [ink])) ?? image
-            let rect = NSRect(x: x, y: (bounds.height - symbol.size.height) / 2, width: symbol.size.width, height: symbol.size.height)
-            symbol.draw(in: backingAlignedRect(rect, options: .alignAllEdgesNearest), from: .zero,
-                        operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
-            x += symbol.size.width + gap
+        if face == .grip {
+            NSColor.editorGray(185, 88).setStroke()
+            let outline = NSBezierPath(roundedRect: bounds.insetBy(dx: 0.3, dy: 0.3), xRadius: 15, yRadius: 15)
+            outline.lineWidth = 0.6
+            outline.stroke()
+            NSColor.editorGray(158, 100).setFill()
+            for x in [CGFloat(14), bounds.width - 21] {
+                for y in [CGFloat(11), 15, 19] { CGRect(x: x, y: y, width: 7, height: 1).fill() }
+            }
         }
-        text.draw(at: CGPoint(x: x, y: (bounds.height - textSize.height)/2), withAttributes: attrs)
+        let x = dropdown ? (bounds.width - 10) / 2 : bounds.midX, y = bounds.midY
+        if dropdown {
+            let cx = bounds.width - 8.5
+            let arrow = NSBezierPath()
+            arrow.lineCapStyle = .round
+            arrow.lineJoinStyle = .round
+            arrow.lineWidth = 1.4
+            arrow.move(to: CGPoint(x: cx - 3, y: y - 1.5))
+            arrow.line(to: CGPoint(x: cx, y: y + 1.5))
+            arrow.line(to: CGPoint(x: cx + 3, y: y - 1.5))
+            ink.withAlphaComponent(0.42).setStroke()
+            arrow.stroke()
+        }
+        ink.set()
+        if glyph == .arrow && dropdown {
+            let arrow = NSBezierPath()
+            arrow.move(to: CGPoint(x: x + 6, y: y - 6))
+            arrow.line(to: CGPoint(x: x - 4, y: y + 4))
+            arrow.lineWidth = 2.3
+            arrow.lineCapStyle = .round
+            arrow.stroke()
+            arrow.move(to: CGPoint(x: x - 7, y: y + 7))
+            arrow.line(to: CGPoint(x: x - 5.5, y: y - 2.5))
+            arrow.line(to: CGPoint(x: x + 2.5, y: y + 5.5))
+            arrow.close()
+            arrow.fill()
+        } else if let swatch {
+            let circle = NSBezierPath(ovalIn: CGRect(x: x - 7, y: y - 7, width: 14, height: 14))
+            swatch.setFill()
+            circle.fill()
+            NSColor.editorGray(130, 255).setStroke()
+            circle.lineWidth = 1
+            circle.stroke()
+        } else if let width = strokeWidth {
+            let sample = NSBezierPath()
+            sample.move(to: CGPoint(x: x - 5, y: y + 5))
+            sample.line(to: CGPoint(x: x + 5, y: y - 5))
+            sample.lineWidth = min(7, max(1, width * 0.6))
+            sample.lineCapStyle = .round
+            sample.stroke()
+        } else if let glyph {
+            drawGlyph(glyph, x: x, y: y, ink: ink)
+        } else if !title.isEmpty {
+            let attrs: [NSAttributedString.Key: Any] = [
+                .font: font ?? NSFont.systemFont(ofSize: 13),
+                .foregroundColor: face == .grip
+                    ? NSColor.editorGray(86, 190) : active ? .white : NSColor.editorGray(35, 255),
+            ]
+            let size = (title as NSString).size(withAttributes: attrs)
+            (title as NSString).draw(
+                at: CGPoint(x: x - size.width / 2 - (dropdown ? 2 : 0), y: y - size.height / 2 - 0.5), withAttributes: attrs)
+        } else if let image {
+            if symbolAngle != 0 {
+                let transform = NSAffineTransform()
+                transform.translateX(by: x, yBy: y)
+                transform.rotate(byDegrees: symbolAngle)
+                transform.translateX(by: -x, yBy: -y)
+                transform.concat()
+            }
+            drawSymbol(image, x: x, y: y, ink: ink, size: symbolSize)
+        }
     }
+
+    private func drawSymbol(_ image: NSImage, x: CGFloat, y: CGFloat, ink: NSColor, size: CGFloat) {
+        let config = NSImage.SymbolConfiguration(pointSize: size, weight: .semibold)
+            .applying(.init(paletteColors: [ink]))
+        let symbol = image.withSymbolConfiguration(config) ?? image
+        let rect = CGRect(
+            x: x - symbol.size.width / 2, y: y - symbol.size.height / 2, width: symbol.size.width, height: symbol.size.height
+        )
+        symbol.draw(
+            in: backingAlignedRect(rect, options: .alignAllEdgesNearest), from: .zero,
+            operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+    }
+
+    private func drawGlyph(_ tool: Tool, x: CGFloat, y: CGFloat, ink: NSColor) {
+        let path = NSBezierPath()
+        path.lineWidth = 2
+        path.lineCapStyle = .round
+        path.lineJoinStyle = .round
+        func point(_ dx: CGFloat, _ dy: CGFloat) -> CGPoint { CGPoint(x: x + dx, y: y + dy) }
+        let square = CGRect(x: x - 4.5, y: y - 4.5, width: 9, height: 9)
+        switch tool {
+        case .box: path.appendRect(square)
+        case .filled, .cover:
+            NSBezierPath(roundedRect: square.insetBy(dx: -1, dy: -1), xRadius: 2, yRadius: 2).fill()
+        case .oval: path.appendOval(in: square)
+        case .line, .arrow:
+            path.move(to: point(4.5, -4.5))
+            path.line(to: point(-4.5, 4.5))
+            if tool == .arrow {
+                path.move(to: point(-4.5, -0.5))
+                path.line(to: point(-4.5, 4.5))
+                path.line(to: point(0.5, 4.5))
+            }
+        case .move:
+            path.move(to: point(-4.5, -6))
+            for (dx, dy) in [(4, 0), (0, 0.5), (2.5, 4.5), (-0.5, 6), (-3, 2), (-5, 4)] as [(CGFloat, CGFloat)] {
+                path.line(to: point(dx, dy))
+            }
+            path.close()
+            path.fill()
+        case .pixelate:
+            let checker = NSBezierPath(
+                roundedRect: CGRect(x: x - 6, y: y - 6, width: 12, height: 12), xRadius: 2, yRadius: 2)
+            checker.addClip()
+            for i in 0...2 {
+                for j in 0...2 {
+                    ink.withAlphaComponent((i + j) % 2 == 0 ? 0.85 : 0.35).setFill()
+                    CGRect(origin: point(CGFloat(i * 4) - 6, CGFloat(j * 4) - 6), size: CGSize(width: 4, height: 4)).fill()
+                }
+            }
+        case .spotlight:
+            let outer = CGRect(x: x - 8, y: y - 6, width: 16, height: 12)
+            path.appendRoundedRect(outer, xRadius: 1, yRadius: 1)
+            path.lineWidth = 1
+            path.appendRect(outer.insetBy(dx: 4, dy: 3))
+            path.windingRule = .evenOdd
+            ink.withAlphaComponent(0.5).setFill()
+            path.fill()
+        case .crop:
+            path.lineCapStyle = .butt
+            path.move(to: point(-4, -8))
+            path.line(to: point(-4, 4))
+            path.line(to: point(2, 4))
+            path.move(to: point(4, 8))
+            path.line(to: point(4, -4))
+            path.line(to: point(-2, -4))
+            path.move(to: point(-8, -4))
+            path.line(to: point(-6, -4))
+            path.move(to: point(6, 4))
+            path.line(to: point(8, 4))
+        case .image:
+            path.lineWidth = 1.4
+            path.appendRoundedRect(CGRect(x: x - 7.75, y: y - 6.75, width: 15.5, height: 13.5), xRadius: 2.5, yRadius: 2.5)
+            let picture = CGRect(x: x - 5.75, y: y - 4.75, width: 11.5, height: 9.5)
+            ink.withAlphaComponent(0.35).setFill()
+            NSBezierPath(roundedRect: picture, xRadius: 1.5, yRadius: 1.5).fill()
+            ink.setFill()
+            NSBezierPath(ovalIn: CGRect(x: x - 4, y: y - 3, width: 2.5, height: 2.5)).fill()
+            let ridge = NSBezierPath()
+            ridge.move(to: point(-5, 3))
+            ridge.line(to: point(-2, 0.5))
+            ridge.line(to: point(-0.5, 1.5))
+            ridge.line(to: point(2.5, -1.5))
+            ridge.line(to: point(5, 1))
+            ridge.line(to: point(5, 3))
+            ridge.close()
+            ridge.fill()
+        case .pen:
+            path.lineWidth = 1.5
+            path.move(to: point(-5, 5))
+            path.line(to: point(-4.5, 1.5))
+            path.line(to: point(2, -5))
+            path.line(to: point(5, -2))
+            path.line(to: point(-1.5, 4.5))
+            path.close()
+            path.move(to: point(-0.5, -2.5))
+            path.line(to: point(2.5, 0.5))
+        case .step:
+            NSBezierPath(ovalIn: square.insetBy(dx: -1.5, dy: -1.5)).fill()
+            let attrs: [NSAttributedString.Key: Any] = [
+                .font: NSFont.systemFont(ofSize: 10, weight: .bold),
+                .foregroundColor: state == .on ? NSColor.annotationBlue : NSColor.editorGroup,
+            ]
+            let size = ("1" as NSString).size(withAttributes: attrs)
+            ("1" as NSString).draw(at: point(-size.width / 2, -size.height / 2), withAttributes: attrs)
+        case .text, .marker:
+            if tool == .marker {
+                let highlighter = NSBezierPath()
+                highlighter.lineWidth = 5
+                highlighter.lineCapStyle = .round
+                for i in -1...1 {
+                    highlighter.move(to: point(i == 0 ? -5 : -3, CGFloat(i * 3) - 1))
+                    highlighter.line(to: point(i == 0 ? 5 : 3, CGFloat(i * 3) - 2))
+                }
+                highlighter.stroke()
+                NSColor.editorGroup.setFill()
+            }
+            let attrs: [NSAttributedString.Key: Any] = [
+                .font: NSFont.systemFont(ofSize: tool == .marker ? 10 : 15, weight: .bold),
+                .foregroundColor: tool == .marker ? NSColor.editorGroup : ink,
+            ]
+            let size = ("A" as NSString).size(withAttributes: attrs)
+            ("A" as NSString).draw(at: point(-size.width / 2, -size.height / 2 - 0.5), withAttributes: attrs)
+        default:
+            if let image { drawSymbol(image, x: x, y: y, ink: ink, size: tool == .step ? 12 : 13) }
+        }
+        path.stroke()
+    }
+}
+
+/// Finder requests the file promise. Image editors can consume PNG directly from the drag.
+final class FlattenedImagePromise: NSFilePromiseProvider {
+    private var image: CGImage?
+    static func make(_ image: CGImage) -> FlattenedImagePromise {
+        let delegate = CapturePromise(Capture(url: nil, image: image, privateMode: true))
+        let promise = FlattenedImagePromise(fileType: "public.png", delegate: delegate)
+        promise.userInfo = delegate
+        promise.image = image
+        return promise
+    }
+    override func writableTypes(for pasteboard: NSPasteboard) -> [NSPasteboard.PasteboardType] {
+        super.writableTypes(for: pasteboard) + [.png]
+    }
+    override func pasteboardPropertyList(forType type: NSPasteboard.PasteboardType) -> Any? {
+        if type == .png, let image { return try? Raster.encode(image) }
+        return super.pasteboardPropertyList(forType: type)
+    }
+}
+
+final class ExportGrip: EditorButton, NSDraggingSource {
+    var render: (() throws -> CGImage)?
+    private var origin = CGPoint.zero
+    override func mouseDown(with event: NSEvent) { origin = event.locationInWindow }
+    override func mouseDragged(with event: NSEvent) {
+        guard hypot(event.locationInWindow.x - origin.x, event.locationInWindow.y - origin.y) > 3 else { return }
+        do {
+            guard let image = try render?() else { return }
+            let drag = NSDraggingItem(pasteboardWriter: FlattenedImagePromise.make(image))
+            let scale = min(1, 160 / CGFloat(max(image.width, image.height)))
+            let w = CGFloat(image.width) * scale, h = CGFloat(image.height) * scale
+            drag.setDraggingFrame(
+                CGRect(x: bounds.midX - w / 2, y: bounds.midY - h / 2, width: w, height: h),
+                contents: image.displayImage)
+            beginDraggingSession(with: [drag], event: event, source: self)
+        } catch { report(error) }
+    }
+    func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation
+    { .copy }
 }
 
 /// Keep AppKit's color panel, popover, drag and drop, and keyboard handling.
@@ -167,9 +419,9 @@ private final class CustomInkWell: NSColorWell {
         ("Red", .annotationRed),
         ("Yellow", NSColor(srgbRed: 1, green: 0.77, blue: 0.04, alpha: 1)),
         ("Green", NSColor(srgbRed: 0.16, green: 0.78, blue: 0.43, alpha: 1)),
-        ("Blue", NSColor(srgbRed: 0.18, green: 0.54, blue: 1, alpha: 1)),
+        ("Blue", .annotationBlue),
         ("Purple", NSColor(srgbRed: 0.66, green: 0.38, blue: 0.98, alpha: 1)),
-        ("Black", .black), ("White", .white)
+        ("Black", .black), ("White", .white),
     ]
     private let custom = CustomInkWell()
     private var buttons: [EditorButton] = []
@@ -181,11 +433,12 @@ private final class CustomInkWell: NSColorWell {
         alignment = .centerY
         spacing = 0
         for (name, color) in Self.colors {
-            let button = EditorButton("", hint: name, height: 28) { [weak self] in self?.onPick?(color) }
+            let button = EditorButton("", hint: name) { [weak self] in self?.onPick?(color) }
+            button.face = .tool
             button.swatch = color
             button.setButtonType(.toggle)
             buttons.append(button)
-            addArrangedSubview(button)
+            addArrangedSubview(button.size(30, 28))
         }
         custom.colorWellStyle = .minimal
         custom.supportsAlpha = false
@@ -207,45 +460,6 @@ private final class CustomInkWell: NSColorWell {
         if !custom.isActive { custom.color = color }
     }
     func deactivate() { custom.deactivate() }
-}
-
-final class MarkSizePicker: NSPopUpButton {
-    private var displayedTool: Tool?
-
-    func display(_ tool: Tool, weight: CGFloat) {
-        var widths: [CGFloat] = [2, 5, 8, 12]
-        if !widths.contains(weight) { widths.append(weight); widths.sort() }
-        if displayedTool == tool, widths.count == numberOfItems,
-           let index = itemArray.firstIndex(where: { $0.representedObject as? CGFloat == weight }) {
-            selectItem(at: index)
-            return
-        }
-        displayedTool = tool
-        let name = tool == .text ? "Text size" : tool == .step ? "Step diameter" : "Stroke width"
-        setAccessibilityLabel(name)
-        toolTip = name
-        font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
-        removeAllItems()
-        for width in widths {
-            let pixels = tool.pixels(for: width)
-            let item = NSMenuItem(title: "\(pixels.formatted()) px", action: nil, keyEquivalent: "")
-            item.representedObject = width
-            item.image = tool == .text || tool == .step ? icon(tool.symbol, name, 12) : stroke(width)
-            menu?.addItem(item)
-            if width == weight { select(item) }
-        }
-    }
-
-    private func stroke(_ width: CGFloat) -> NSImage {
-        let sample = NSImage(size: NSSize(width: 23, height: 16), flipped: false) { rect in
-            let h = min(max(1, width), 12)
-            NSColor.black.setFill()
-            NSBezierPath(roundedRect: rect.insetBy(dx: 1, dy: (16 - h)/2), xRadius: h/2, yRadius: h/2).fill()
-            return true
-        }
-        sample.isTemplate = true
-        return sample
-    }
 }
 
 /// Keep pixel dimensions authoritative so switching units never compounds rounding.
@@ -304,7 +518,7 @@ final class ResizeForm: NSStackView, NSTextFieldDelegate {
         guard let field = notification.object as? NSTextField else { return }
         let value = numbers.number(from: field.stringValue)?.doubleValue ?? 0
         let editingWidth = field === widthField
-        let scale = percent ? value/100 : value/(editingWidth ? original.width : original.height)
+        let scale = percent ? value / 100 : value / (editingWidth ? original.width : original.height)
         if editingWidth || locked.state == .on { output.width = (original.width * scale).rounded() }
         if !editingWidth || locked.state == .on { output.height = (original.height * scale).rounded() }
         if locked.state == .on {

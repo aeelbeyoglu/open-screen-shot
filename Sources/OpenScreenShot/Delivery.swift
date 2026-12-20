@@ -236,6 +236,10 @@ extension App {
 
     func edit(_ image: CGImage, state: Drawing? = nil, capture: Capture? = nil) {
         let editor = Editor(image: image, state: state, capture: capture)
+        editor.onCapture = { [weak self, weak editor] in
+            guard let editor else { return }
+            self?.run(.area, insertInto: editor)
+        }
         editor.onClose = { [weak self, weak editor] in self?.editors.removeAll { $0 === editor } }
         editor.onCommit = { [weak self] output, action in
             guard let self else { return false }

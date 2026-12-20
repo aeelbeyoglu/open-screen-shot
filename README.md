@@ -68,18 +68,25 @@ Hold **Control + Shift** and press a number. Settings offers two alternate short
 - Before dragging, press **Space** to switch between area and window, **N** for dimensions and aspect lock, or **Escape** to cancel.
 - While dragging in **Capture Area**, hold **Space** to move the selection, **Shift** to lock one axis, or **Option** to resize from the center. Release the mouse to capture. To fine-tune a selection with arrow keys before pressing **Return**, use **All-In-One**.
 
-### Editor shortcuts
+### Image editor in the source build
 
-Click the canvas to focus it. Hover over a tool to see its key and a short tip.
+Click the canvas to focus it. Hover over a tool for its shortcut. The controls beside the drawing tools change with the tool or selected mark.
 
-| Task | Keys |
+| Task | Keys and controls |
 |---|---|
-| Choose a tool | **V** Select, **A** Arrow, **L** Line, **R** Rectangle, **O** Ellipse, **P** Pen, **H** Highlight, **T** Text, **S** Step, **B** Cover, **C** Crop |
-| Adjust a mark | Use Select to move a mark or drag its corner handle to resize it. Double-click text to edit it. Arrow keys move a selected mark by 1 pixel, or 10 with **Shift**. |
-| Constrain or cancel | Hold **Shift** for a square crop, a square or a circle. Press **Escape** to cancel a drag or clear the selection. |
-| Edit | **⌘D** Duplicate, **Delete** Remove, **⌘Z** Undo, **⇧⌘Z** Redo |
-| Zoom | **⌘−** Zoom out, **⌘+** Zoom in, **⌘0** Fit, **⌘1** Actual size. Use **Resize…** to change output dimensions. |
-| Finish | **⌘C** or **Return** copies the image. **⌘S** opens Save As. **Done** returns to the preview. |
+| Draw shapes | **R** Rectangle, **F** Filled Rectangle, **E** Ellipse, **L** Line, **A** Arrow. Hold **Shift** for squares, circles and 45° angles. |
+| Draw and label | **D** Pen, **M** Highlighter, **G** rectangular highlight, **C** Step, **T** Text. Use **Shift + Return** for a new line. |
+| Direct attention | **H** Spotlight. Choose a rectangle or ellipse, then adjust the surrounding shade. |
+| Hide details | **X** Cover paints opaque black. **P** Pixelate and **U** Blur are visual effects. Use Cover for sensitive details. |
+| Add an image | Choose **Add screenshot** to capture another area, press **I** to pick a file, drag an image onto the canvas or use **⌘V**. |
+| Add a background | Press **B** for gradients, a wallpaper, a blurred background, a solid color or transparency. Adjust padding, inset, shadow, corners, aspect ratio and alignment. |
+| Adjust a mark | **V** Select. Drag a handle to resize a shape or bend a curved arrow. Double-click text to edit it. Arrow keys move a mark by 1 pixel, or 10 with **Shift**. |
+| Crop or rotate | **K** opens Crop & Resize. Drag a handle, enter dimensions or choose a ratio. **Return** applies the change and **Escape** cancels. |
+| Edit | **⌘D** Duplicate, **Delete** Remove, **⌘Z** Undo, **⇧⌘Z** Redo. Right-click a mark to change the stacking order. |
+| Zoom and resize | **⌘−** Zoom out, **⌘+** Zoom in, **⌘0** Fit, **⌘1** Actual size. **⌘R** changes the export dimensions. |
+| Finish | **⌘C** or **Return** copies the image. **⌘S** saves a flattened file. **⇧⌘S** saves an editable project. **Done** returns to the preview. |
+
+Drag **Drag Me** into Finder or another app to export the current image. Dragging and using the macOS Share menu leave the editor open. Both deliver flattened pixels. The original can still be in History until you apply the edits with **Done**.
 
 ## Permissions and local data
 
@@ -96,7 +103,7 @@ A build launched from this repository’s `dist/` directory stores data in the i
 
 **Private captures** skip history, automatic copying and automatic saving. Private screenshots stay in memory until you deliver them. Explicit saves and clipboard copies can persist outside the app.
 
-**Editable projects retain the original image**, including pixels behind opaque covers. Use **Save Project** for continued editing and **Save As** for a flattened PNG or JPEG. Review the exported image before sharing. Earlier exports and clipboard copies are unaffected. New projects use `.openscreenshot`. You can still open older `.opencleanshot` and `.framepin` files.
+**Editable projects retain the original and added images**, including pixels behind opaque covers. The updated editor reads version 1 projects and saves version 2. Use the updated app to reopen these files. Use **Save Project** for continued editing and **Save As** for a flattened PNG or JPEG. Review the exported image before sharing. Earlier exports and clipboard copies are unaffected. New projects use `.openscreenshot`. You can still open projects saved with earlier versions of the app.
 
 ## Build from source
 
