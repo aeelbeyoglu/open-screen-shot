@@ -700,7 +700,10 @@ final class Canvas: NSView, NSTextViewDelegate {
     }
     func setCropSize(_ size: CGSize) {
         let area = drawing.crop
-        let w = min(area.width, max(1, size.width.rounded())), h = min(area.height, max(1, size.height.rounded()))
+        // Fit the two axes together before rounding to whole source pixels.
+        let width = cropRatio > 0 ? min(size.width, area.width, area.height * cropRatio) : size.width
+        let height = cropRatio > 0 ? width / cropRatio : size.height
+        let w = min(area.width, max(1, width.rounded())), h = min(area.height, max(1, height.rounded()))
         cropRect = CGRect(
             x: max(area.minX, min(area.maxX - w, (cropRect.midX - w / 2).rounded())),
             y: max(area.minY, min(area.maxY - h, (cropRect.midY - h / 2).rounded())), width: w, height: h)
