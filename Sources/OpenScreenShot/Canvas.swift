@@ -49,7 +49,7 @@ final class Canvas: NSView, NSTextViewDelegate {
     }
     var style: MarkStyle { selectedMark?.appearance ?? styles[tool] ?? .initial(tool) }
     var alphabetic = false
-    var nextCounter: Int?
+    private var nextCounter = 1
     private(set) var zoom: CGFloat = 1
     var changed: (() -> Void)?
     var command: ((String) -> Void)?
@@ -64,8 +64,13 @@ final class Canvas: NSView, NSTextViewDelegate {
     private var anchor: CGPoint?
     private var lastPointer: CGPoint?
     private var handle: Int?
-    private var past: [Drawing] = []
-    private var future: [Drawing] = []
+    private typealias Snapshot = (drawing: Drawing, nextCounter: Int, alphabetic: Bool)
+    private var snapshot: Snapshot {
+        get { (drawing, nextCounter, alphabetic) }
+        set { (drawing, nextCounter, alphabetic) = newValue }
+    }
+    private var past: [Snapshot] = []
+    private var future: [Snapshot] = []
     private var cached: (Drawing, CGImage)?
     private var input: NSTextView?
     private var typing: Mark?
@@ -89,6 +94,9 @@ final class Canvas: NSView, NSTextViewDelegate {
         initialDrawing = drawing
         self.drawing = drawing
         super.init(frame: .zero)
+        if let label = drawing.marks.last(where: { $0.tool == .step })?.text {
+            resumeCounter(after: label)
+        }
         setAccessibilityElement(true)
         setAccessibilityRole(.group)
         setAccessibilityLabel("Screenshot canvas")
@@ -116,7 +124,7 @@ final class Canvas: NSView, NSTextViewDelegate {
     }
     func commit(_ state: Drawing) {
         guard drawing != state else { return }
-        past.append(drawing)
+        past.append(snapshot)
         if past.count > 100 { past.removeFirst() }
         future.removeAll()
         drawing = state
@@ -130,16 +138,16 @@ final class Canvas: NSView, NSTextViewDelegate {
             return
         }
         guard anchor == nil, let last = past.popLast() else { return }
-        future.append(drawing)
-        drawing = last
+        future.append(snapshot)
+        snapshot = last
         selected = nil
         changed?()
         needsDisplay = true
     }
     func redoEdit() {
         guard !isCropping, anchor == nil, let next = future.popLast() else { return }
-        past.append(drawing)
-        drawing = next
+        past.append(snapshot)
+        snapshot = next
         selected = nil
         changed?()
         needsDisplay = true
@@ -217,6 +225,18 @@ final class Canvas: NSView, NSTextViewDelegate {
             nextCounter = value
             changed?()
         }
+    }
+    private func resumeCounter(after label: String) {
+        // Project labels can be arbitrary text. Bound the conversion before accumulating base 26.
+        guard !label.isEmpty, label.utf8.count <= 9 else { return }
+        if let number = Int(label), number > 0 {
+            nextCounter = number + 1
+        } else if label.utf8.allSatisfy({ (65...90).contains($0) }) {
+            alphabetic = true
+            nextCounter = label.utf8.reduce(0) { $0 * 26 + Int($1 - 64) } + 1
+        }
+        let used = Set(drawing.marks.filter { $0.tool == .step }.map(\.text))
+        while used.contains(counterText(nextCounter)) { nextCounter += 1 }
     }
     private func counterText(_ value: Int) -> String {
         guard alphabetic, value > 0 else { return String(value) }
@@ -544,13 +564,12 @@ final class Canvas: NSView, NSTextViewDelegate {
             return
         }
         if tool == .step {
-            let number = nextCounter ?? (drawing.marks.filter { $0.tool == .step }.count + 1)
-            m.text = counterText(number)
-            if nextCounter != nil { nextCounter = number + 1 }
+            m.text = counterText(nextCounter)
             var s = drawing
             s.marks.append(m)
             anchor = nil
             commit(s)
+            nextCounter += 1
         } else {
             draft = m
         }
