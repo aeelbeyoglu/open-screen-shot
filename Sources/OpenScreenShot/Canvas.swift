@@ -14,6 +14,7 @@ final class CenteredClip: NSClipView {
 final class Canvas: NSView, NSTextViewDelegate {
     enum Zoom: Equatable { case fit, actual, closer, farther, factor(CGFloat) }
     let source: CGImage
+    private let initialDrawing: Drawing
     private(set) var drawing: Drawing
     var tool: Tool = .arrow {
         didSet {
@@ -76,7 +77,7 @@ final class Canvas: NSView, NSTextViewDelegate {
     var cropRatio: CGFloat = 0
     var snap = true
     var isCropping: Bool { cropStart != nil }
-    var dirty: Bool { !past.isEmpty || input != nil || isCropping }
+    var dirty: Bool { input != nil || isCropping || drawing != initialDrawing }
     var canUndo: Bool { !past.isEmpty }
     var canRedo: Bool { !future.isEmpty }
     override var isFlipped: Bool { true }
@@ -85,6 +86,7 @@ final class Canvas: NSView, NSTextViewDelegate {
 
     init(source: CGImage, drawing: Drawing) {
         self.source = source
+        initialDrawing = drawing
         self.drawing = drawing
         super.init(frame: .zero)
         setAccessibilityElement(true)
