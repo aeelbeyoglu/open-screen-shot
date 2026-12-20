@@ -47,7 +47,13 @@ final class Canvas: NSView, NSTextViewDelegate {
         get { weights[tool] ?? 5 }
         set { weights[tool] = newValue }
     }
-    var style: MarkStyle { selectedMark?.appearance ?? styles[tool] ?? .initial(tool) }
+    var style: MarkStyle {
+        var result = selectedMark?.appearance ?? styles[tool] ?? .initial(tool)
+        if (selectedMark?.tool ?? tool) == .spotlight, let opacity = drawing.spotlightOpacity {
+            result.opacity = opacity
+        }
+        return result
+    }
     var alphabetic = false
     private var nextCounter = 1
     private(set) var zoom: CGFloat = 1
@@ -160,25 +166,22 @@ final class Canvas: NSView, NSTextViewDelegate {
         let kind = selectedMark?.tool ?? tool
         let canChangeWidth = kind.usesWeight || kind == .blur || kind == .pixelate
         guard kind.usesInk || canChangeWidth || kind == .spotlight else { return }
+        var state = drawing
+        if kind == .spotlight, let options, options.opacity != style.opacity {
+            for i in state.marks.indices where state.marks[i].tool == .spotlight {
+                state.marks[i].appearance.opacity = options.opacity
+            }
+        }
         if let index = selected {
-            var state = drawing
             if let newColor, kind.usesInk { state.marks[index].color = newColor.rgb }
             if let newWeight, canChangeWidth { state.marks[index].width = newWeight }
-            if let options {
-                state.marks[index].style = options
-                if kind == .spotlight && options.opacity != style.opacity {
-                    for i in state.marks.indices where state.marks[i].tool == .spotlight {
-                        state.marks[i].appearance.opacity = options.opacity
-                    }
-                }
-            }
-            commit(state)
+            if let options { state.marks[index].style = options }
         } else {
             if let newColor, kind.usesInk { color = newColor }
             if let newWeight, canChangeWidth { weight = newWeight }
             if let options { styles[tool] = options }
-            changed?()
         }
+        if state == drawing { changed?() } else { commit(state) }
     }
 
     func chooseVariant(_ kind: Tool) {

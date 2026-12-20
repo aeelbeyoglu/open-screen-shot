@@ -154,6 +154,9 @@ struct Drawing: Codable, Equatable {
     var orientation: CGAffineTransform?
     var hasCover: Bool { marks.contains { $0.tool == .cover } }
     var hasFixedFrame: Bool { (background?.ratio ?? 0) > 0 }
+    var spotlightOpacity: CGFloat? {
+        marks.lazy.filter { $0.tool == .spotlight }.map { $0.appearance.opacity }.max()
+    }
     var needsComposite: Bool { background != nil || marks.contains { $0.tool == .pixelate || $0.tool == .blur } }
 
     // Canvas coordinates are in source pixels, including the space around the cropped image.
@@ -232,21 +235,23 @@ struct Drawing: Codable, Equatable {
         if let orientation { c.concatenate(orientation) }
         c.drawFlipped(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
         c.restoreGState()
-        let spots = marks.filter { $0.tool == .spotlight }
-        if !spots.isEmpty {
-            c.saveGState()
-            // Intersect the complements so overlapping spotlights never darken each other.
-            for spot in spots {
-                c.addRect(crop)
-                if spot.appearance.ellipse { c.addEllipse(in: spot.box) } else { c.addRect(spot.box) }
-                c.clip(using: .evenOdd)
-            }
-            c.setFillColor(CGColor(gray: 0, alpha: spots.map { $0.appearance.opacity }.max() ?? 0.4))
-            c.fill(crop)
-            c.restoreGState()
-        }
-        for mark in marks {
-            if mark.tool == .pixelate || mark.tool == .blur {
+        // Paint one mask at the top spotlight layer. This includes pasted images
+        // underneath it and leaves subsequent annotations at full brightness.
+        let maskIndex = marks.lastIndex { $0.tool == .spotlight }
+        for (index, mark) in marks.enumerated() {
+            if mark.tool == .spotlight {
+                guard index == maskIndex, let opacity = spotlightOpacity else { continue }
+                c.saveGState()
+                // Intersect complements to keep overlapping openings bright.
+                for spot in marks where spot.tool == .spotlight {
+                    c.addRect(crop)
+                    if spot.appearance.ellipse { c.addEllipse(in: spot.box) } else { c.addRect(spot.box) }
+                    c.clip(using: .evenOdd)
+                }
+                c.setFillColor(CGColor(gray: 0, alpha: opacity))
+                c.fill(crop)
+                c.restoreGState()
+            } else if mark.tool == .pixelate || mark.tool == .blur {
                 let region = mark.box.integral.intersection(crop)
                 if region.isEmpty { continue }
                 let offset = region.offsetBy(dx: -crop.minX, dy: -crop.minY)
